@@ -1,0 +1,66 @@
+---
+title: "Référence : arguments, fichiers, registre"
+date: 2026-12-18
+tags: [dotplayer, reference]
+aliases: [Référence]
+icon: LiListTree
+sources: [src/main.rs, src/os.rs, src/library.rs]
+---
+
+# Référence : arguments, fichiers, registre
+
+## Ligne de commande
+
+| Commande | Effet |
+|---|---|
+| `dotplayer.exe` | ouvre le lecteur, ou met au premier plan celui qui tourne déjà |
+| `dotplayer.exe <dossier/fichier/URL>…` | remplace la file et joue |
+| `dotplayer.exe --enqueue <…>` (`-e`) | ajoute à la file |
+| `dotplayer.exe --register` | installe le menu classique et le menu Windows 11, puis affiche une confirmation |
+| `dotplayer.exe --unregister` | retire tout |
+| `… --register --quiet`, `… --unregister --quiet` | sans fenêtre de message (utilisé par le MSI) ; résultat dans `%TEMP%\dotplayer-install.log`, code de sortie 2 en cas d'échec |
+| `dotplayer.exe --package-assets <dossier>` | écrit les manifestes, logos et l'icône des paquets (construction du MSI) |
+| `dotplayer.exe --probe <id YouTube \| fichier>` | diagnostic de décodage (console en version debug) |
+| `dotplayer.exe --dev [<…>]` | instance de test indépendante : pas d'instance unique, état sauvegardé à part (`%APPDATA%\dotplayer-dev`) |
+
+Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et la méthode utilisée ; `DOTPLAYER_YT_FORMAT` remplace le sélecteur de format YouTube.
+
+## Emplacements
+
+| Quoi | Où |
+|---|---|
+| Installation (MSI) | `C:\Program Files\DotPlayer` |
+| Installation (développement) | `%LOCALAPPDATA%\Programs\DotPlayer` |
+| Outils et certificat de construction | `%USERPROFILE%\.dotplayer-build` |
+| Journal d'installation | `%TEMP%\dotplayer-install.log` (enregistrement des menus) ; `dist\msi-install.log` (test-install.ps1) |
+| Sortie de compilation copiée | `dist\` (sur D:, exFAT : pas de paquet possible ici) |
+| Compilation | `C:\Users\chris\.cargo\targets\dotplayer\{debug,release}` |
+| État sauvegardé (eframe) | `%APPDATA%\DotPlayer\data\app.ron` ; `%APPDATA%\dotplayer-dev\data\app.ron` pour `--dev` |
+| Fichiers temporaires YouTube | `%TEMP%\dotplayer\<id>.meta` (supprimés après lecture) |
+
+## Registre (HKCU\Software\Classes)
+
+- `Directory\shell\DotPlayer.Play`, `…\DotPlayer.Enqueue`, de même sous `Drive\shell` et `SystemFileAssociations\audio\shell` ;
+- `Directory\Background\shell\DotPlayer.Play` ;
+- `Applications\dotplayer.exe` : FriendlyAppName, DefaultIcon, `shell\open\command`, SupportedTypes.
+
+## Paquets et COM
+
+| Paquet | Verbe | CLSID |
+|---|---|---|
+| `DotPlayer.ShellExt` | Lire avec DotPlayer | `285928b6-cc16-4015-9123-b8cf6be44d7e` |
+| `DotPlayer.ShellExt.Queue` | Ajouter à la file DotPlayer | `c6912f7b-3407-4308-a256-2185beb4b2c1` |
+
+Éditeur des deux paquets : `CN=DotPlayer`. Signés (MSI) ou non signés en mode développeur (`install.ps1`).
+
+MSI : UpgradeCode `e93ffbc3-abb4-47ba-b488-dd30142ee89f`, installation par machine, version = celle de `Cargo.toml`.
+
+## IPC
+
+TCP `127.0.0.1:47811`, protocole texte : `DOTPLAYER/1\n<play|enqueue|focus>\n<élément>\n…`.
+
+## Extensions audio reconnues
+
+mp3, flac, wav, ogg, oga, opus, m4a, aac, mp4, alac, aif, aiff, caf, mka, webm. La liste est dans `library::AUDIO_EXT` ; une copie dans `shellext/src/lib.rs` doit rester identique.
+
+Related: [Compilation et installation](compilation-et-installation.md), [Intégration Windows](integration-windows.md)

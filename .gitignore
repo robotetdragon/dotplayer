@@ -1,0 +1,24 @@
+# Obsidian: per-machine state stays local; app.json travels
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.obsidian/plugins/*/data.json
+
+# Obsidian : extensions et thème installés localement (code tiers)
+.obsidian/plugins/
+.obsidian/themes/
+
+# Compilation et livrables
+/target/
+/dist/
+*.msi
+*.msix
+*.wixpdb
+
+# Réglage propre à cette machine (dossier target hors de Nextcloud)
+.cargo/config.toml
+
+# Clés de signature : jamais dans le dépôt
+*.pfx
+*.cer
+password.txt
