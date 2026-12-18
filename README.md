@@ -1,6 +1,10 @@
 # DotPlayer
 
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-orange.svg)](LICENSE) [![Télécharger](https://img.shields.io/github/v/release/robotetdragon/dotplayer?label=t%C3%A9l%C3%A9charger&color=ff4f00)](https://github.com/robotetdragon/dotplayer/releases/latest)
+
 Lecteur de musique pour Windows, écrit en Rust : fichiers locaux et streaming YouTube, interface « appareil » à écran dot-matrix (inspirée de Teenage Engineering et de l'esthétique Nothing), et intégration poussée à Windows.
+
+<p align="center"><img src="docs/images/dotplayer.png" alt="DotPlayer : écran dot-matrix, touches et file de lecture" width="360"></p>
 
 Documentation complète (architecture, audio, YouTube, intégration Windows, problèmes résolus) : [docs/INDEX.md](docs/INDEX.md). Le dossier du projet s'ouvre aussi comme coffre Obsidian.
 
@@ -13,11 +17,20 @@ Documentation complète (architecture, audio, YouTube, intégration Windows, pro
 - **Interface** : trois thèmes (TE, NOTHING, PHOSPHORE) et couleur d'accent libre, mini-lecteur toujours au premier plan, trois visualisations (clic sur l'écran), file réordonnable par glisser-déposer.
 - **Glisser-déposer** : déposer remplace la file, Ctrl + déposer l'ajoute.
 
-## Installer
+## Télécharger et installer
 
-Construire l'installateur MSI signé avec `packaging\build-msi.ps1` (outils décrits dans [Compilation et installation](docs/compilation-et-installation.md)), puis l'ouvrir. Il installe DotPlayer dans `C:\Program Files\DotPlayer` et ajoute les menus clic droit, sans mode développeur.
+Windows 10 ou 11, 64 bits.
+
+1. Télécharge **`DotPlayer-<version>.msi`** depuis la [dernière version](https://github.com/robotetdragon/dotplayer/releases/latest).
+2. Ouvre-le. Le MSI est signé par un certificat auto-signé (`CN=DotPlayer`) : Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » ; clique sur **Informations complémentaires** puis **Exécuter quand même**.
+3. Accepte la demande d'autorisation : DotPlayer s'installe dans `C:\Program Files\DotPlayer`, avec un raccourci dans le menu Démarrer et les entrées du clic droit.
+
+> [!NOTE]
+> L'installateur ajoute le certificat `CN=DotPlayer` au magasin « Personnes autorisées » de l'ordinateur ; c'est ce qui permet d'installer les entrées du menu Windows 11 sans le mode développeur. La désinstallation (Paramètres → Applications) le retire.
 
 Pour YouTube, installer yt-dlp : `winget install yt-dlp.yt-dlp`.
+
+Pour construire soi-même l'installateur : `packaging\build-msi.ps1` (outils décrits dans [Compilation et installation](docs/compilation-et-installation.md)).
 
 ## Compiler
 
@@ -33,3 +46,7 @@ Le premier produit `dotplayer.exe`, le second `dotplayer_shell.dll` (menu clic d
 ## Raccourcis
 
 `Espace` lecture/pause, `←/→` ±5 s, `Ctrl+←/→` piste précédente/suivante, `↑/↓` volume. Raccourcis globaux par défaut : `Ctrl+Alt+Espace`, `Ctrl+Alt+←/→`, `Ctrl+Alt+↑/↓`, `Ctrl+Alt+M` (mini-lecteur), `Ctrl+Alt+P` (afficher/cacher).
+
+## Historique et licence
+
+Les évolutions sont listées dans le [CHANGELOG](CHANGELOG.md). DotPlayer est un logiciel libre sous [licence MIT](LICENSE).
