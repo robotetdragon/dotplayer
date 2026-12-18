@@ -62,6 +62,17 @@ Dans `%USERPROFILE%\.dotplayer-build`, hors de Nextcloud, sans droits administra
 > [!IMPORTANT]
 > Le sujet du certificat (`CN=DotPlayer`) doit rester identique à l'éditeur déclaré dans les manifestes, sinon Windows refuse les paquets. La clé privée (`.pfx`) reste hors du dossier synchronisé : toute personne qui l'a peut signer des paquets acceptés par les machines où DotPlayer est installé.
 
+## Publier une version
+
+Le dépôt public est [github.com/robotetdragon/dotplayer](https://github.com/robotetdragon/dotplayer) (licence MIT). Pour une nouvelle version :
+
+1. augmenter `version` dans `Cargo.toml` (elle donne aussi celle du MSI et des paquets) ;
+2. ajouter une section au [CHANGELOG](../CHANGELOG.md) ;
+3. `packaging\build-msi.ps1`, puis commit et push ;
+4. `gh release create v<version> dist\DotPlayer-<version>.msi --title "DotPlayer <version>" --notes-file <notes>` : le MSI devient téléchargeable depuis la page Releases, que pointe le README.
+
+Le dossier est sur un disque exFAT : git demande `safe.directory` pour ce chemin (`git config --global --add safe.directory D:/Nextcloud/play/dotplayer`).
+
 ## Installation de développement
 
 `install.ps1`, à lancer dans un vrai terminal (voir l'avertissement plus bas). Paquets non signés : nécessite le mode développeur. Ne pas mélanger avec le MSI, car les deux enregistrent les mêmes paquets.
