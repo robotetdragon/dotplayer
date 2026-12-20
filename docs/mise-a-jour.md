@@ -44,6 +44,12 @@ Dans une version de développement seulement :
 
 Le test de signature demande un vrai MSI : `DOTPLAYER_MSI=<chemin> cargo test -- --ignored`.
 
-Essayé ainsi le 20 décembre 2026 : réussite, installation annulée, fichier abîmé et fichier signé par un autre. L'installation réelle d'une version publiée reste à essayer.
+## Essayé
+
+Avec un faux serveur de versions et un faux `msiexec`, le 20 décembre 2026 : réussite, installation annulée, fichier abîmé et fichier signé par un autre.
+
+En vrai, le même jour : de la 0.3.0 à la 0.3.1 par le bouton, depuis GitHub. Le journal de Windows montre une installation réussie, lancée depuis `%TEMP%\dotplayer-maj`.
+
+Pour vérifier d'où vient une installation : Observateur d'événements, journal Application, source `MsiInstaller`, événement 1040. Il donne le chemin du MSI.
 
 Related: [Compilation et installation](compilation-et-installation.md), [Intégration Windows](integration-windows.md)

@@ -4,7 +4,7 @@ date: 2026-12-18
 tags: [dotplayer, reference]
 aliases: [Référence]
 icon: LiListTree
-sources: [src/main.rs, src/os.rs, src/library.rs]
+sources: [src/main.rs, src/os.rs, src/library.rs, src/maj.rs]
 ---
 
 # Référence : arguments, fichiers, registre
@@ -20,10 +20,12 @@ sources: [src/main.rs, src/os.rs, src/library.rs]
 | `dotplayer.exe --unregister` | retire tout |
 | `… --register --quiet`, `… --unregister --quiet` | sans fenêtre de message (utilisé par le MSI) ; résultat dans `%TEMP%\dotplayer-install.log`, code de sortie 2 en cas d'échec |
 | `dotplayer.exe --package-assets <dossier>` | écrit les manifestes, logos et l'icône des paquets (construction du MSI) |
+| `dotplayer.exe --mise-a-jour <msi> <exe>` | usage interne : installe une nouvelle version puis rouvre le lecteur ([Mise à jour en un clic](mise-a-jour.md)) |
+| `dotplayer.exe --a-jour`, `--maj-ratee` | usage interne : affiche le résultat de la mise à jour à l'ouverture |
 | `dotplayer.exe --probe <id YouTube \| fichier>` | diagnostic de décodage (console en version debug) |
 | `dotplayer.exe --dev [<…>]` | instance de test indépendante : pas d'instance unique, état sauvegardé à part (`%APPDATA%\dotplayer-dev`) |
 
-Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et la méthode utilisée ; `DOTPLAYER_YT_FORMAT` remplace le sélecteur de format YouTube.
+Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et la méthode utilisée ; `DOTPLAYER_YT_FORMAT` remplace le sélecteur de format YouTube. Celles des essais de mise à jour sont dans [Mise à jour en un clic](mise-a-jour.md#essayer-sans-publier).
 
 ## Emplacements
 
@@ -36,6 +38,7 @@ Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et l
 | Sortie de compilation copiée | `dist\` (sur D:, exFAT : pas de paquet possible ici) |
 | Compilation | `C:\Users\chris\.cargo\targets\dotplayer\{debug,release}` |
 | État sauvegardé (eframe) | `%APPDATA%\DotPlayer\data\app.ron` ; `%APPDATA%\dotplayer-dev\data\app.ron` pour `--dev` |
+| Mise à jour en cours | `%TEMP%\dotplayer-maj` (retiré à l'ouverture suivante) |
 | Fichiers temporaires YouTube | `%TEMP%\dotplayer\<id>.meta` (supprimés après lecture) |
 
 ## Registre (HKCU\Software\Classes)

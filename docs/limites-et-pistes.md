@@ -19,6 +19,8 @@ icon: LiMilestone
 - **Fenêtre dans la zone de notification** : elle reste listée par Alt+Tab, car elle est réduite et non masquée ([pourquoi](integration-windows.md#zone-de-notification)).
 - **Chemins en dur** : `.cargo/config.toml` contient `C:\Users\chris\…`.
 - **Certificat auto-signé** : Windows SmartScreen signale le MSI comme provenant d'un éditeur inconnu. Les menus sont installés pour l'utilisateur qui lance l'installation seulement. yt-dlp n'est pas inclus dans le MSI.
+- **Mise à jour** : cherchée au démarrage (et quand on réactive la recherche dans l'onglet SYSTÈME). Un DotPlayer laissé ouvert dans la zone de notification ne la voit pas.
+- **Traductions** : l'anglais, l'espagnol et l'allemand n'ont pas été relus par une personne dont c'est la langue.
 - **Changement de fréquence en cours de morceau** : ignoré, puisque `current_frame_len` vaut `None`. C'est rare dans les fichiers réels.
 - **Pochettes** : les pochettes d'album ne sont pas affichées.
 
