@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [0.3.1] - 2026-12-20
+
+Aucune nouveauté : cette version sert à essayer la mise à jour en un clic.
+
 ## [0.3.0] - 2026-12-20
 
 ### Ajouté
