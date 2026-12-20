@@ -88,4 +88,13 @@ Au survol d'un morceau de la file, deux boutons apparaissent à gauche de la dur
 - Les « + » des résultats YouTube sont alignés sur le bord droit des lignes.
 - Texte des chips, onglets et touches : `caps_text` le centre à l'œil. `Align2::CENTER_CENTER` centre la ligne entière, jambages compris, ce qui place les capitales trop haut ; on décale de 12 % de la taille de police.
 
+## Langues
+
+Français, anglais, espagnol, allemand. Au premier lancement, DotPlayer prend la langue de Windows, ou l'anglais s'il ne la connaît pas. Le choix fait dans l'onglet SYSTÈME est gardé (`langue`).
+
+- Le texte français sert de clé : `tr("VIDER")`, ou `f!("{} PISTES", n)` quand il contient une valeur.
+- `src/textes.rs` donne les quatre versions de chaque texte. Un test échoue si un texte n'y est pas.
+- Le menu clic droit suit la langue de Windows, pas le réglage de l'appli : la DLL ne lit pas les réglages. Le menu classique la prend au moment de l'installation.
+- Pour une langue de plus : une colonne dans `textes.rs`, une ligne dans `Langue`, et les deux textes de `shellext/src/lib.rs`.
+
 Related: [Architecture](architecture.md), [Intégration Windows](integration-windows.md), [Aperçu visuel](apercu-visuel.html)

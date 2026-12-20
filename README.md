@@ -4,7 +4,7 @@
 
 Lecteur de musique pour Windows, écrit en Rust : fichiers locaux et streaming YouTube, interface « appareil » à écran dot-matrix, et intégration poussée à Windows.
 
-<p align="center"><a href="https://github.com/robotetdragon/dotplayer/releases/download/v0.2.6/DotPlayer-0.2.6.msi"><b>⬇ Télécharger l'installateur — DotPlayer 0.2.6 (MSI, 4,5 Mo)</b></a><br><sub>Windows 10 / 11 64 bits · <a href="https://github.com/robotetdragon/dotplayer/releases">toutes les versions</a></sub></p>
+<p align="center"><a href="https://github.com/robotetdragon/dotplayer/releases/download/v0.3.0/DotPlayer-0.3.0.msi"><b>⬇ Télécharger l'installateur — DotPlayer 0.3.0 (MSI, 4,5 Mo)</b></a><br><sub>Windows 10 / 11 64 bits · <a href="https://github.com/robotetdragon/dotplayer/releases">toutes les versions</a></sub></p>
 
 <p align="center"><img src="docs/images/dotplayer.png" alt="DotPlayer : écran dot-matrix, touches et file de lecture" width="360"></p>
 
@@ -16,6 +16,8 @@ Documentation complète (architecture, audio, YouTube, intégration Windows, pro
 - **YouTube** : recherche, URL de vidéo ou de playlist ; lecture par [yt-dlp](https://github.com/yt-dlp/yt-dlp), mis à jour automatiquement chaque semaine.
 - **Clic droit dans l'Explorateur** : « Lire avec DotPlayer » et « Ajouter à la file DotPlayer » sur les dossiers et fichiers audio, dans le menu principal de Windows 11 et dans « Afficher plus d'options ».
 - **Windows** : touches média et panneau média (SMTC), boutons sous la miniature de la barre des tâches, icône dans la zone de notification, raccourcis globaux configurables.
+- **Langues** : français, anglais, espagnol et allemand. DotPlayer suit la langue de Windows, et l'onglet SYSTÈME permet d'en changer.
+- **Mise à jour en un clic** : une nouvelle version s'annonce en haut de la fenêtre, et son installateur n'est lancé que si sa signature est la bonne.
 - **Interface** : trois thèmes (CLAIR, SOMBRE, PHOSPHORE) et couleur d'accent libre, mini-lecteur toujours au premier plan, trois visualisations (clic sur l'écran), file réordonnable par glisser-déposer.
 - **Glisser-déposer** : déposer remplace la file, Ctrl + déposer l'ajoute.
 
@@ -23,7 +25,7 @@ Documentation complète (architecture, audio, YouTube, intégration Windows, pro
 
 Windows 10 ou 11, 64 bits.
 
-1. Télécharge l'installateur : **[DotPlayer-0.2.6.msi](https://github.com/robotetdragon/dotplayer/releases/download/v0.2.6/DotPlayer-0.2.6.msi)** (ou la [dernière version](https://github.com/robotetdragon/dotplayer/releases/latest)).
+1. Télécharge l'installateur : **[DotPlayer-0.3.0.msi](https://github.com/robotetdragon/dotplayer/releases/download/v0.3.0/DotPlayer-0.3.0.msi)** (ou la [dernière version](https://github.com/robotetdragon/dotplayer/releases/latest)).
 2. Ouvre-le. Le MSI est signé par un certificat auto-signé (`CN=DotPlayer`) : Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » ; clique sur **Informations complémentaires** puis **Exécuter quand même**.
 3. Accepte la demande d'autorisation : DotPlayer s'installe dans `C:\Program Files\DotPlayer`, avec un raccourci dans le menu Démarrer et les entrées du clic droit.
 

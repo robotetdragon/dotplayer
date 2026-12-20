@@ -64,6 +64,8 @@ Dans `%USERPROFILE%\.dotplayer-build`, hors de Nextcloud, sans droits administra
 
 ## Publier une version
 
+Les versions installées cherchent le fichier `DotPlayer-<version>.msi` sous l'étiquette `v<version>` : garder ces noms, sinon elles ne voient pas la nouvelle ([Mise à jour en un clic](mise-a-jour.md)).
+
 Le dépôt public est [github.com/robotetdragon/dotplayer](https://github.com/robotetdragon/dotplayer) (licence MIT). Pour une nouvelle version :
 
 1. augmenter `version` dans `Cargo.toml` (elle donne aussi celle du MSI et des paquets) ;

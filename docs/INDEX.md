@@ -15,7 +15,8 @@ DotPlayer est un lecteur de musique Windows en Rust : fichiers locaux et streami
 - [Moteur audio](moteur-audio.md) : rodio, le décodeur symphonia maison, le visualiseur. Pour toucher à la lecture ou au son.
 - [YouTube](youtube.md) : recherche, playlists, streaming via yt-dlp. Pour comprendre pourquoi yt-dlp télécharge lui-même.
 - [Intégration Windows](integration-windows.md) : menus clic droit (classique et Windows 11), instance unique, contrôles média, miniature, zone de notification, icône.
-- [Interface](interface.md) : direction visuelle, police dot-matrix, composants, raccourcis.
+- [Interface](interface.md) : direction visuelle, police dot-matrix, composants, raccourcis, langues.
+- [Mise à jour en un clic](mise-a-jour.md) : comment une nouvelle version est trouvée, vérifiée et installée.
 
 ## Construire et maintenir
 

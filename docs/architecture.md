@@ -24,6 +24,10 @@ Un seul exécutable `dotplayer.exe` (Rust, egui/eframe), plus une DLL `dotplayer
 | `src/os.rs` | Registre (clic droit), paquets du menu Windows 11, IPC instance unique, SMTC |
 | `src/taskbar.rs` | Boutons de miniature, zone de notification, icône de fenêtre, coins arrondis |
 | `src/hotkeys.rs` | Raccourcis globaux (`RegisterHotKey`), saisie et libellés |
+| `src/maj.rs` | [Mise à jour en un clic](mise-a-jour.md) |
+| `src/langue.rs` | Langue de l'appli, traduction des textes ([Interface](interface.md#langues)) |
+| `src/textes.rs` | Tous les textes, dans les quatre langues |
+| `src/essai.rs` | Pilotage de la fenêtre pour les essais, absent de la version finale |
 | `src/icon.rs` | Icône dessinée par code, partagée avec `build.rs` |
 | `src/dotmatrix.rs` | Police 5×7 en points, texte défilant |
 | `src/theme.rs` | Palettes Clair / Sombre / Phosphore, couleur d'accent, polices Windows |

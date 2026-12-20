@@ -1,6 +1,8 @@
 //! Intégration Windows : menu clic droit de l'Explorateur, instance unique,
 //! icône, contrôles média système (SMTC : touches média + panneau Windows).
 
+use crate::f;
+use crate::langue::{self, tr, Langue};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -121,8 +123,22 @@ pub fn icon_path() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("dotplayer.ico"))
 }
 
+/// Le code de la langue de Windows, par exemple « fr-FR ».
+pub fn langue() -> String {
+    use windows_sys::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
+    #[cfg(debug_assertions)]
+    if let Ok(l) = std::env::var("DOTPLAYER_LANGUE") {
+        return l;
+    }
+    let mut nom = [0u16; 85];
+    // SAFETY : Windows écrit au plus `nom.len()` unités dans ce tableau.
+    let n = unsafe { LCIDToLocaleName(GetUserDefaultUILanguage() as u32, nom.as_mut_ptr(), nom.len() as i32, 0) };
+    String::from_utf16_lossy(&nom[..n.max(1) as usize - 1])
+}
+
 /// Installe les entrées. Renvoie un message pour l'utilisateur.
-pub fn register() -> io::Result<String> {
+/// Le booléen dit si le menu de Windows 11 en fait partie.
+pub fn register() -> io::Result<(String, bool)> {
     let exe = exe_path()?;
     let icon = icon_path();
     if !icon.exists() {
@@ -132,10 +148,12 @@ pub fn register() -> io::Result<String> {
     let icon = icon.to_string_lossy().into_owned();
     let hk = RegKey::predef(HKEY_CURRENT_USER);
 
+    // comme le menu de Windows 11, dont la DLL ne connaît pas le réglage de l'appli
+    let l = Langue::du_systeme();
     for (base, arg) in VERBS {
         for (key, label, extra) in [
-            ("DotPlayer.Play", "Lire avec DotPlayer", ""),
-            ("DotPlayer.Enqueue", "Ajouter à la file DotPlayer", "--enqueue "),
+            ("DotPlayer.Play", langue::tr_en(l, "Lire avec DotPlayer"), ""),
+            ("DotPlayer.Enqueue", langue::tr_en(l, "Ajouter à la file DotPlayer"), "--enqueue "),
         ] {
             if base.contains("Background") && !extra.is_empty() {
                 continue;
@@ -163,8 +181,8 @@ pub fn register() -> io::Result<String> {
 
     notify_shell();
     Ok(match register_modern() {
-        Ok(()) => "Menu clic droit installé (menu Windows 11 + « Afficher plus d'options »).".into(),
-        Err(e) => format!("Menu classique installé (« Afficher plus d'options »).\nMenu Windows 11 : {}", e),
+        Ok(()) => (tr("Menu clic droit installé (menu Windows 11 + « Afficher plus d'options »).").into(), true),
+        Err(e) => (f!("Menu classique installé (« Afficher plus d'options »). Menu Windows 11 : {}", e), false),
     })
 }
 

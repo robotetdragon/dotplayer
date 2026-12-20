@@ -2,6 +2,7 @@
 //! (ITaskbarList3::ThumbBarAddButtons). Les clics arrivent en WM_COMMAND sur la
 //! fenêtre : on la sous-classe pour les intercepter sans toucher à winit.
 
+use crate::langue::tr;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
@@ -54,12 +55,12 @@ unsafe fn tray_menu(hwnd: HWND) {
     let items: [(u32, MENU_ITEM_FLAGS, String); 8] = [
         (0, MF_STRING | MF_GRAYED, if title.is_empty() { "DotPlayer".into() } else { title.chars().take(60).collect() }),
         (0, MF_SEPARATOR, String::new()),
-        (2, MF_STRING, if playing { "Pause".into() } else { "Lecture".into() }),
-        (3, MF_STRING, "Suivant".into()),
-        (1, MF_STRING, "Précédent".into()),
+        (2, MF_STRING, if playing { tr("Pause").into() } else { tr("Lecture").into() }),
+        (3, MF_STRING, tr("Suivant").into()),
+        (1, MF_STRING, tr("Précédent").into()),
         (0, MF_SEPARATOR, String::new()),
-        (4, MF_STRING, "Afficher DotPlayer".into()),
-        (5, MF_STRING, "Quitter".into()),
+        (4, MF_STRING, tr("Afficher DotPlayer").into()),
+        (5, MF_STRING, tr("Quitter").into()),
     ];
     for (id, flags, text) in &items {
         let w = wide(text);
@@ -284,9 +285,9 @@ impl Thumb {
             dwFlags: THBF_ENABLED,
         };
         [
-            b(1, self.icons[0], "Précédent"),
-            if playing { b(2, self.icons[2], "Pause") } else { b(2, self.icons[1], "Lecture") },
-            b(3, self.icons[3], "Suivant"),
+            b(1, self.icons[0], tr("Précédent")),
+            if playing { b(2, self.icons[2], tr("Pause")) } else { b(2, self.icons[1], tr("Lecture")) },
+            b(3, self.icons[3], tr("Suivant")),
         ]
     }
 

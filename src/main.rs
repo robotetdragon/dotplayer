@@ -4,13 +4,18 @@
 mod app;
 mod decoder;
 mod dotmatrix;
+#[cfg(debug_assertions)]
+mod essai;
 mod hotkeys;
 mod icon;
+mod langue;
 mod pipe_stream;
 mod library;
+mod maj;
 mod os;
 mod player;
 mod taskbar;
+mod textes;
 mod theme;
 mod youtube;
 
@@ -19,6 +24,11 @@ fn message(title: &str, text: &str) {
 }
 
 fn main() -> eframe::Result<()> {
+    if maj::remplace_si_demande() {
+        return Ok(());
+    }
+    // avant la lecture des réglages, et pour l'installateur : la langue de Windows
+    langue::choisit(None);
     let args: Vec<String> = std::env::args().collect();
     // --quiet : sans fenêtre de message (installateur MSI) ; le résultat va dans
     // %TEMP%\dotplayer-install.log et dans le code de sortie.
@@ -35,14 +45,14 @@ fn main() -> eframe::Result<()> {
     };
     if args.iter().any(|a| a == "--register") {
         match os::register() {
-            Ok(m) => report(&m, !m.contains("Menu Windows 11 :")),
-            Err(e) => report(&format!("Échec : {}", e), false),
+            Ok((m, complet)) => report(&m, complet),
+            Err(e) => report(&f!("Échec : {}", e), false),
         }
         return Ok(());
     }
     if args.iter().any(|a| a == "--unregister") {
         let _ = os::unregister();
-        report("Menu clic droit retiré.", true);
+        report(langue::tr("Menu clic droit retiré."), true);
         return Ok(());
     }
     if let Some(i) = args.iter().position(|a| a == "--package-assets") {

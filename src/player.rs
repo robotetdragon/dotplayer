@@ -1,6 +1,7 @@
 //! Moteur audio : rodio + symphonia. Le chargement (fichier ou YouTube) se fait
 //! dans un thread ; le thread UI ne fait qu'ajouter la source au Sink.
 
+use crate::langue::tr;
 use crate::library::{Source as TrackSource, Track};
 use crate::youtube;
 use rodio::source::SeekError;
@@ -221,7 +222,7 @@ impl Player {
         let (gen, tx, ctx, track) = (self.gen, self.tx.clone(), self.ctx.clone(), track.clone());
         std::thread::spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| open_source(&track)))
-                .unwrap_or_else(|_| Err("erreur interne au chargement".into()));
+                .unwrap_or_else(|_| Err(tr("erreur interne au chargement").into()));
             let _ = tx.send(Loaded { gen, result });
             ctx.request_repaint();
         });
@@ -237,7 +238,7 @@ impl Player {
                 Ok((dec, dur)) => {
                     let Some((_, handle)) = &self.out else {
                         self.state = State::Stopped;
-                        return Some(Event::Failed("aucune sortie audio".into()));
+                        return Some(Event::Failed(tr("aucune sortie audio").into()));
                     };
                     let sink = match Sink::try_new(handle) {
                         Ok(s) => s,

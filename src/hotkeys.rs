@@ -2,6 +2,7 @@
 //! via RegisterHotKey. Les messages WM_HOTKEY arrivent dans la procédure de fenêtre
 //! sous-classée de taskbar.rs.
 
+use crate::langue::tr;
 use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -11,7 +12,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 /// Premier identifiant passé à RegisterHotKey (identifiant = BASE_ID + n° d'action).
 pub const BASE_ID: i32 = 0x0D10;
 
-/// Actions disponibles, dans l'ordre des identifiants.
+/// Actions disponibles (à traduire à l'affichage), dans l'ordre des identifiants.
 pub const ACTIONS: [&str; 7] = ["Lecture / pause", "Suivant", "Précédent", "Volume +", "Volume −", "Mini-lecteur", "Afficher / cacher"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -38,20 +39,20 @@ impl Combo {
     pub fn label(&self) -> String {
         let mut s = String::new();
         if self.ctrl {
-            s.push_str("CTRL ");
+            s.push_str(tr("CTRL "));
         }
         if self.alt {
             s.push_str("ALT ");
         }
         if self.shift {
-            s.push_str("MAJ ");
+            s.push_str(tr("MAJ "));
         }
         let k = match self.key.as_str() {
             "Left" | "ArrowLeft" => "←",
             "Right" | "ArrowRight" => "→",
             "Up" | "ArrowUp" => "↑",
             "Down" | "ArrowDown" => "↓",
-            "Space" => "ESPACE",
+            "Space" => tr("ESPACE"),
             other => other,
         };
         s.push_str(&k.to_uppercase());

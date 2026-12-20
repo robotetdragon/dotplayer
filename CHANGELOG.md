@@ -2,7 +2,12 @@
 
 Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [0.3.0] - 2026-12-20
+
+### Ajouté
+- DotPlayer parle français, anglais, espagnol et allemand. Il suit la langue de Windows ; on en change dans l'onglet SYSTÈME.
+- Mise à jour en un clic : une nouvelle version s'annonce en haut de la fenêtre, se télécharge, s'installe et rouvre DotPlayer. L'onglet SYSTÈME permet de ne plus la chercher.
+- Le numéro de version est affiché à côté du nom.
 
 ### Modifié
 - Les deux premiers thèmes s'appellent maintenant CLAIR et SOMBRE. Leur apparence ne change pas, et le thème choisi est gardé.

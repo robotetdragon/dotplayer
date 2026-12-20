@@ -1,6 +1,9 @@
 //! Interface : un « appareil » avec écran dot-matrix, touches, molette de volume.
 
 use crate::dotmatrix as dm;
+use crate::f;
+use crate::langue::{self, tr, Langue};
+use crate::maj;
 use crate::library::{self, fmt_dur, Source, Track};
 use crate::os::{self, MediaControlEvent, Mode, Request};
 use crate::player::{Event, Player, State};
@@ -62,6 +65,23 @@ struct Saved {
     close_to_tray: bool,
     #[serde(default)]
     viz: usize,
+    /// celle de Windows tant qu'elle n'a pas été choisie
+    #[serde(default)]
+    langue: Option<Langue>,
+    /// chercher une nouvelle version au démarrage
+    #[serde(default = "yes")]
+    cherche_versions: bool,
+}
+
+/// La nouvelle version à proposer.
+struct Maj {
+    neuve: maj::Neuve,
+    en_cours: bool,
+}
+
+enum MsgMaj {
+    Trouvee(maj::Neuve),
+    Prete(Result<std::path::PathBuf, String>),
 }
 
 fn yes() -> bool {
@@ -97,6 +117,9 @@ enum Act {
     Close,
     Mini,
     UpdateYtdlp,
+    Langue(Langue),
+    ChercheVersions(bool),
+    MetAJour,
     HotkeyCapture(usize),
     HotkeyClear(usize),
     HotkeyReset,
@@ -261,6 +284,15 @@ pub struct App {
     close_to_tray: bool,
     in_tray: Option<Instant>,
     quitting: bool,
+    #[cfg(debug_assertions)]
+    essai: Option<crate::essai::Essai>,
+    langue: Option<Langue>,
+    cherche_versions: bool,
+    maj: Option<Maj>,
+    maj_tx: Sender<MsgMaj>,
+    maj_rx: Receiver<MsgMaj>,
+    /// la copie qui attend la fermeture pour installer
+    copie: Option<std::process::Child>,
     thumb_rx: Receiver<ThumbCmd>,
     media_state: (State, Instant),
 
@@ -323,6 +355,7 @@ impl App {
 
         let (jobs, done) = spawn_scanner(ctx.clone());
         let (yt_tx, yt_rx) = channel();
+        let (maj_tx, maj_rx) = channel();
         let mut app = Self {
             player: Player::new(ctx.clone()),
             queue: Vec::new(),
@@ -366,6 +399,14 @@ impl App {
             close_to_tray: true,
             in_tray: None,
             quitting: false,
+            #[cfg(debug_assertions)]
+            essai: crate::essai::Essai::depuis_env(),
+            langue: None,
+            cherche_versions: true,
+            maj: None,
+            maj_tx,
+            maj_rx,
+            copie: None,
             media_state: (State::Stopped, Instant::now()),
             spectrum: Spectrum::new(),
             seek_drag: None,
@@ -401,11 +442,28 @@ impl App {
             app.repeat = s.repeat;
             app.close_to_tray = s.close_to_tray;
             app.viz = s.viz % VIZ_MODES;
+            app.cherche_versions = s.cherche_versions;
+            app.langue = s.langue;
+            langue::choisit(app.langue);
         }
         theme::apply(&ctx, &app.pal());
         // mise à jour automatique de yt-dlp une fois par semaine
         if unix_now().saturating_sub(app.ytdlp_checked) > 7 * 24 * 3600 {
             app.update_ytdlp(&ctx);
+        }
+        for a in std::env::args() {
+            match a.as_str() {
+                maj::FAITE => app.toast(f!("DOTPLAYER {} EST INSTALLÉ", env!("CARGO_PKG_VERSION")), false),
+                maj::RATEE => app.toast(tr("LA MISE À JOUR N'A PAS ÉTÉ INSTALLÉE"), true),
+                _ => {}
+            }
+        }
+        if let Some(t) = &mut app.toast {
+            // la fenêtre met un moment à s'ouvrir
+            t.1 += Duration::from_secs(6);
+        }
+        if app.cherche_versions {
+            app.cherche_version(&ctx);
         }
         app
     }
@@ -461,7 +519,7 @@ impl App {
         if resp.double_clicked() {
             acts.push(Act::Mini);
         }
-        resp.on_hover_text("clic : visualisation · double-clic : lecteur complet");
+        resp.on_hover_text(tr("clic : visualisation · double-clic : lecteur complet"));
         let playing = matches!(self.player.state, State::Playing) || (self.player.state == State::Loading && self.player.pending_play);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
@@ -497,12 +555,12 @@ impl App {
                 let _ = id;
                 b.on_hover_text(tip).clicked()
             };
-            if small(ui, "full", "lecteur complet", &|p, c, col| {
+            if small(ui, "full", tr("lecteur complet"), &|p, c, col| {
                 p.rect_stroke(Rect::from_center_size(c, vec2(8.0, 8.0)), 1.0, Stroke::new(1.3, col));
             }) {
                 acts.push(Act::Mini);
             }
-            if small(ui, "close", "fermer", &|p, c, col| {
+            if small(ui, "close", tr("fermer"), &|p, c, col| {
                 p.line_segment([c + vec2(-3.0, -3.0), c + vec2(3.0, 3.0)], Stroke::new(1.5, col));
                 p.line_segment([c + vec2(-3.0, 3.0), c + vec2(3.0, -3.0)], Stroke::new(1.5, col));
             }) {
@@ -549,19 +607,69 @@ impl App {
         }
     }
 
+    // ───────────────────────── nouvelle version ─────────────────────────
+
+    fn cherche_version(&self, ctx: &Context) {
+        if !maj::possible() {
+            return;
+        }
+        let (tx, ctx) = (self.maj_tx.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            maj::menage();
+            if let Some(n) = maj::cherche() {
+                let _ = tx.send(MsgMaj::Trouvee(n));
+                ctx.request_repaint();
+            }
+        });
+    }
+
+    fn met_a_jour(&mut self, ctx: &Context) {
+        let Some(m) = &mut self.maj else { return };
+        if std::mem::replace(&mut m.en_cours, true) {
+            return;
+        }
+        let (tx, ctx, n) = (self.maj_tx.clone(), ctx.clone(), m.neuve.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(MsgMaj::Prete(maj::telecharge(&n)));
+            ctx.request_repaint();
+        });
+    }
+
+    fn suit_mise_a_jour(&mut self, ctx: &Context) {
+        while let Ok(m) = self.maj_rx.try_recv() {
+            match m {
+                MsgMaj::Trouvee(neuve) if self.cherche_versions && self.maj.is_none() => self.maj = Some(Maj { neuve, en_cours: false }),
+                MsgMaj::Trouvee(_) => {}
+                MsgMaj::Prete(r) => match r.and_then(|f| maj::lance(&f)) {
+                    Ok(copie) => {
+                        self.copie = Some(copie);
+                        self.quitting = true;
+                        ctx.send_viewport_cmd(ViewportCommand::Close);
+                    }
+                    Err(e) => {
+                        self.toast(e, true);
+                        if let Some(m) = &mut self.maj {
+                            m.en_cours = false;
+                        }
+                    }
+                },
+            }
+        }
+    }
+
     /// Lance `yt-dlp -U` en arrière-plan, puis relit la version.
     fn update_ytdlp(&mut self, ctx: &Context) {
-        if matches!(&*self.ytdlp_update.lock().unwrap(), Some((m, _)) if m == "VÉRIFICATION…") {
+        if self.ytdlp_update.lock().unwrap().as_ref().is_some_and(|(m, _)| m == tr("VÉRIFICATION…")) {
             return;
         }
         self.ytdlp_checked = unix_now();
-        *self.ytdlp_update.lock().unwrap() = Some(("VÉRIFICATION…".into(), true));
+        *self.ytdlp_update.lock().unwrap() = Some((tr("VÉRIFICATION…").into(), true));
         let (status, version, ctx) = (self.ytdlp_update.clone(), self.ytdlp.clone(), ctx.clone());
         std::thread::spawn(move || {
             let r = youtube::self_update();
             *status.lock().unwrap() = Some(match r {
                 Ok(m) => (m, true),
-                Err(e) => (format!("ÉCHEC : {}", e), false),
+                Err(e) => (f!("ÉCHEC : {}", e), false),
             });
             *version.lock().unwrap() = Some(youtube::version());
             ctx.request_repaint();
@@ -676,7 +784,7 @@ impl App {
         }
         if d.tracks.is_empty() {
             if d.errors.is_empty() {
-                self.toast("AUCUN FICHIER AUDIO", true);
+                self.toast(tr("AUCUN FICHIER AUDIO"), true);
             }
             return;
         }
@@ -692,7 +800,7 @@ impl App {
                 } else {
                     self.play_index(0, ctx);
                 }
-                self.toast(format!("{} PISTES", n), false);
+                self.toast(f!("{} PISTES", n), false);
             }
             Mode::Enqueue | Mode::Focus => {
                 let start = self.queue.len();
@@ -700,7 +808,7 @@ impl App {
                 if self.player.state == State::Stopped {
                     self.play_index(start, ctx);
                 }
-                self.toast(format!("+{} DANS LA FILE", n), false);
+                self.toast(f!("+{} DANS LA FILE", n), false);
             }
         }
     }
@@ -730,7 +838,7 @@ impl App {
                 match res {
                     Ok(r) => {
                         if r.is_empty() {
-                            self.toast("AUCUN RÉSULTAT", true);
+                            self.toast(tr("AUCUN RÉSULTAT"), true);
                         }
                         self.yt_results = r;
                     }
@@ -948,7 +1056,7 @@ impl App {
                     ctx.send_viewport_cmd(ViewportCommand::Title(os::APP.into()));
                 }
                 Act::AddFolder => {
-                    if let Some(d) = rfd::FileDialog::new().set_title("Ajouter un dossier").pick_folder() {
+                    if let Some(d) = rfd::FileDialog::new().set_title(tr("Ajouter un dossier")).pick_folder() {
                         let mode = if self.queue.is_empty() { Mode::Play } else { Mode::Enqueue };
                         self.submit(mode, vec![d.to_string_lossy().into_owned()]);
                     }
@@ -984,7 +1092,7 @@ impl App {
                 Act::YtAdd(i) => {
                     if let Some(t) = self.yt_results.get(i).cloned() {
                         self.queue.push(t);
-                        self.toast("+1 DANS LA FILE", false);
+                        self.toast(tr("+1 DANS LA FILE"), false);
                         if self.player.state == State::Stopped && self.current.is_none() {
                             self.play_index(self.queue.len() - 1, ctx);
                         }
@@ -1001,7 +1109,7 @@ impl App {
                     let n = self.yt_results.len();
                     let start = self.queue.len();
                     self.queue.extend(self.yt_results.iter().cloned());
-                    self.toast(format!("+{} DANS LA FILE", n), false);
+                    self.toast(f!("+{} DANS LA FILE", n), false);
                     if self.player.state == State::Stopped && n > 0 {
                         self.play_index(start, ctx);
                     }
@@ -1029,11 +1137,8 @@ impl App {
                 Act::Register(on) => {
                     let r = if on { os::register().map(Some) } else { os::unregister().map(|_| None) };
                     match r {
-                        Ok(Some(m)) => {
-                            let warn = m.contains("Menu Windows 11 :");
-                            self.toast(m.replace('\n', " · "), warn);
-                        }
-                        Ok(None) => self.toast("MENU CLIC DROIT RETIRÉ", false),
+                        Ok(Some((m, complet))) => self.toast(m, !complet),
+                        Ok(None) => self.toast(tr("MENU CLIC DROIT RETIRÉ"), false),
                         Err(e) => self.toast(e.to_string(), true),
                     }
                     self.registered = os::is_registered();
@@ -1043,6 +1148,19 @@ impl App {
                 Act::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
                 Act::Mini => self.set_mini(!self.mini, ctx),
                 Act::UpdateYtdlp => self.update_ytdlp(ctx),
+                Act::Langue(l) => {
+                    self.langue = Some(l);
+                    langue::choisit(self.langue);
+                }
+                Act::ChercheVersions(oui) => {
+                    self.cherche_versions = oui;
+                    if oui {
+                        self.cherche_version(ctx);
+                    } else {
+                        self.maj = None;
+                    }
+                }
+                Act::MetAJour => self.met_a_jour(ctx),
                 Act::HotkeyCapture(i) => {
                     self.hk_capture = if self.hk_capture == Some(i) { None } else { Some(i) };
                     self.hk_dirty = true;
@@ -1072,7 +1190,20 @@ impl App {
         let p = ui.painter();
         p.circle_filled(pos2(rect.left() + 4.0, rect.center().y), 4.0, pal.accent);
         p.text(pos2(rect.left() + 16.0, rect.center().y), Align2::LEFT_CENTER, "DOTPLAYER", mono(11.0), pal.ink);
-        p.text(pos2(rect.left() + 92.0, rect.center().y), Align2::LEFT_CENTER, "AUDIO", mono(11.0), pal.dim);
+        if let Some(m) = &self.maj {
+            let t = if m.en_cours { tr("TÉLÉCHARGEMENT…").into() } else { f!("METTRE À JOUR : {}", m.neuve.version) };
+            let g = p.layout_no_wrap(t, mono(10.5), pal.on_accent);
+            let z = Rect::from_min_size(pos2(rect.left() + 92.0, rect.center().y - 10.0), vec2(g.size().x + 18.0, 20.0));
+            p.rect_filled(z, 10.0, if m.en_cours { pal.dim } else { pal.accent });
+            p.galley(z.center() - g.size() / 2.0, g, pal.on_accent);
+            let r = ui.interact(z, ui.id().with("maj"), Sense::click());
+            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tr("METTRE À JOUR")));
+            if r.on_hover_text(tr("Télécharge la nouvelle version, l'installe et rouvre DotPlayer")).clicked() {
+                acts.push(Act::MetAJour);
+            }
+        } else {
+            p.text(pos2(rect.left() + 92.0, rect.center().y), Align2::LEFT_CENTER, env!("CARGO_PKG_VERSION"), mono(11.0), pal.dim);
+        }
 
         let btn = |i: f32, id: &str| {
             let c = pos2(rect.right() - 9.0 - i * 26.0, rect.center().y);
@@ -1084,7 +1215,7 @@ impl App {
         let (c_mini, mini) = btn(2.0, "mini");
         p.circle_filled(c_mini, 8.0, if mini.hovered() { pal.line } else { pal.key_down });
         p.rect_stroke(Rect::from_center_size(c_mini + vec2(0.0, 1.5), vec2(7.0, 4.0)), 0.5, Stroke::new(1.3, pal.ink));
-        if mini.on_hover_text("mini-lecteur").clicked() {
+        if mini.on_hover_text(tr("mini-lecteur")).clicked() {
             acts.push(Act::Mini);
         }
         p.circle_filled(c_close, 8.0, if close.hovered() { pal.accent } else { pal.key_down });
@@ -1185,8 +1316,8 @@ impl App {
                 let s = if t.album.is_empty() { t.artist.clone() } else { format!("{}  ·  {}", t.artist, t.album) };
                 (s.to_uppercase(), pal.dot_dim)
             }
-            (None, None) if self.pending_jobs > 0 => ("LECTURE DU DOSSIER…".into(), pal.dot_dim),
-            (None, None) => ("CLIC DROIT SUR UN DOSSIER · OU GLISSE-LE ICI".into(), pal.dot_dim),
+            (None, None) if self.pending_jobs > 0 => (tr("LECTURE DU DOSSIER…").into(), pal.dot_dim),
+            (None, None) => (tr("CLIC DROIT SUR UN DOSSIER · OU GLISSE-LE ICI").into(), pal.dot_dim),
         };
         if !mini {
             let g = elided(&p, &sub, sans(12.5), sub_col, inner.width());
@@ -1446,14 +1577,14 @@ impl App {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 8.0;
                 let s = vec2(46.0, 25.0);
-                if self.flat_toggle(ui, s, self.shuffle, icon_shuffle).on_hover_text("Lecture aléatoire").clicked() {
+                if self.flat_toggle(ui, s, self.shuffle, icon_shuffle).on_hover_text(tr("Lecture aléatoire")).clicked() {
                     acts.push(Act::Shuffle);
                 }
                 let one = self.repeat == Repeat::One;
                 let tip = match self.repeat {
-                    Repeat::Off => "Répéter : non",
-                    Repeat::All => "Répéter : toute la file",
-                    Repeat::One => "Répéter : ce morceau",
+                    Repeat::Off => tr("Répéter : non"),
+                    Repeat::All => tr("Répéter : toute la file"),
+                    Repeat::One => tr("Répéter : ce morceau"),
                 };
                 if self.flat_toggle(ui, s, self.repeat != Repeat::Off, |p, r, c| icon_repeat(p, r, c, one)).on_hover_text(tip).clicked() {
                     acts.push(Act::Repeat);
@@ -1471,7 +1602,7 @@ impl App {
         let pal = self.pal();
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            for (tab, name) in [(Tab::Queue, "FILE"), (Tab::YouTube, "YOUTUBE"), (Tab::System, "SYSTÈME")] {
+            for (tab, name) in [(Tab::Queue, tr("FILE")), (Tab::YouTube, "YOUTUBE"), (Tab::System, tr("SYSTÈME"))] {
                 let g = ui.painter().layout_no_wrap(name.into(), mono(11.0), pal.ink);
                 let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 24.0, 26.0), Sense::click());
                 let active = self.tab == tab;
@@ -1489,7 +1620,7 @@ impl App {
             if self.tab == Tab::Queue && !self.queue.is_empty() {
                 let total: Duration = self.queue.iter().filter_map(|t| t.duration).sum();
                 let s = total.as_secs();
-                let txt = format!("{} PISTES · {}H{:02}", self.queue.len(), s / 3600, (s / 60) % 60);
+                let txt = f!("{} PISTES · {}H{}", self.queue.len(), s / 3600, format!("{:02}", (s / 60) % 60));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(egui::RichText::new(txt).font(mono(10.5)).color(pal.dim));
                 });
@@ -1559,9 +1690,9 @@ impl App {
             // ✕ puis poignée, à gauche de la durée
             let del = Rect::from_center_size(pos2(right - 52.0, cy), vec2(24.0, 24.0));
             let grip = Rect::from_center_size(pos2(right - 78.0, cy), vec2(24.0, 28.0));
-            let del_r = ui.interact(del, ui.id().with(("row-del", idx)), Sense::click()).on_hover_text("Retirer de la file");
+            let del_r = ui.interact(del, ui.id().with(("row-del", idx)), Sense::click()).on_hover_text(tr("Retirer de la file"));
             let grip_r = ui.interact(grip, ui.id().with(("row-grip", idx)), Sense::drag());
-            let grip_r = if dragging { grip_r } else { grip_r.on_hover_text("Glisser pour déplacer") };
+            let grip_r = if dragging { grip_r } else { grip_r.on_hover_text(tr("Glisser pour déplacer")) };
             if grip_r.hovered() || dragged {
                 ui.ctx().set_cursor_icon(if dragging { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab });
             }
@@ -1600,13 +1731,13 @@ impl App {
         let pal = self.pal();
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
-            if self.chip(ui, "+ DOSSIER", false).clicked() {
+            if self.chip(ui, tr("+ DOSSIER"), false).clicked() {
                 acts.push(Act::AddFolder);
             }
-            if self.chip(ui, "+ FICHIERS", false).clicked() {
+            if self.chip(ui, tr("+ FICHIERS"), false).clicked() {
                 acts.push(Act::AddFiles);
             }
-            if !self.queue.is_empty() && self.chip(ui, "VIDER", false).clicked() {
+            if !self.queue.is_empty() && self.chip(ui, tr("VIDER"), false).clicked() {
                 acts.push(Act::Clear);
             }
         });
@@ -1614,11 +1745,11 @@ impl App {
         if self.queue.is_empty() {
             let rect = ui.available_rect_before_wrap();
             let p = ui.painter();
-            let txt = "VIDE";
+            let txt = tr("VIDE");
             let pitch = 5.0;
             let w = dm::text_cols(txt) as f32 * pitch;
             dm::draw_text(p, pos2(rect.center().x - w / 2.0, rect.top() + 40.0), txt, pitch, pal.line);
-            for (i, l) in ["Clic droit sur un dossier → « Lire avec DotPlayer »", "ou glisse des dossiers / fichiers ici", "ou cherche sur YouTube"].iter().enumerate() {
+            for (i, l) in [tr("Clic droit sur un dossier → « Lire avec DotPlayer »"), tr("ou glisse des dossiers / fichiers ici"), tr("ou cherche sur YouTube")].iter().enumerate() {
                 p.text(pos2(rect.center().x, rect.top() + 100.0 + i as f32 * 20.0), Align2::CENTER_TOP, *l, sans(12.5), pal.dim);
             }
             return;
@@ -1670,20 +1801,20 @@ impl App {
                         acts.push(Act::PlayIndex(i));
                     }
                     resp.context_menu(|ui| {
-                        if menu_item(ui, "LIRE", &self.pal()) {
+                        if menu_item(ui, tr("LIRE"), &self.pal()) {
                             acts.push(Act::PlayIndex(i));
                             ui.close_menu();
                         }
-                        if self.current.is_some() && menu_item(ui, "LIRE ENSUITE", &self.pal()) {
+                        if self.current.is_some() && menu_item(ui, tr("LIRE ENSUITE"), &self.pal()) {
                             acts.push(Act::PlayNext(i));
                             ui.close_menu();
                         }
-                        let open = if t.is_youtube() { "OUVRIR SUR YOUTUBE" } else { "AFFICHER DANS L'EXPLORATEUR" };
+                        let open = if t.is_youtube() { tr("OUVRIR SUR YOUTUBE") } else { tr("AFFICHER DANS L'EXPLORATEUR") };
                         if menu_item(ui, open, &self.pal()) {
                             acts.push(Act::Reveal(i));
                             ui.close_menu();
                         }
-                        if menu_item(ui, "RETIRER", &self.pal()) {
+                        if menu_item(ui, tr("RETIRER"), &self.pal()) {
                             acts.push(Act::Remove(i));
                             ui.close_menu();
                         }
@@ -1720,11 +1851,11 @@ impl App {
         let missing = matches!(*self.ytdlp.lock().unwrap(), Some(None));
         if missing {
             ui.add_space(20.0);
-            ui.label(egui::RichText::new("YT-DLP INTROUVABLE").font(mono(12.0)).color(pal.accent));
+            ui.label(egui::RichText::new(tr("YT-DLP INTROUVABLE")).font(mono(12.0)).color(pal.accent));
             ui.add_space(6.0);
-            ui.label(egui::RichText::new("Installe-le puis relance DotPlayer :").color(pal.dim));
+            ui.label(egui::RichText::new(tr("Installe-le puis relance DotPlayer :")).color(pal.dim));
             ui.label(egui::RichText::new("winget install yt-dlp.yt-dlp DenoLand.Deno").font(mono(12.0)));
-            ui.label(egui::RichText::new("(ou place yt-dlp.exe à côté de dotplayer.exe)").color(pal.dim).small());
+            ui.label(egui::RichText::new(tr("(ou place yt-dlp.exe à côté de dotplayer.exe)")).color(pal.dim).small());
             return;
         }
         ui.horizontal(|ui| {
@@ -1734,7 +1865,7 @@ impl App {
                     acts.push(Act::YtSearch);
                 }
                 let te = egui::TextEdit::singleline(&mut self.yt_query)
-                    .hint_text("RECHERCHER OU COLLER UNE URL…")
+                    .hint_text(tr("RECHERCHER OU COLLER UNE URL…"))
                     .font(sans(14.0))
                     .margin(vec2(10.0, 6.0));
                 let r = ui.add_sized([ui.available_width(), 30.0], te);
@@ -1747,16 +1878,16 @@ impl App {
         if self.yt_busy {
             let n = (self.t0.elapsed().as_secs_f32() * 4.0) as usize % 4;
             let rect = ui.available_rect_before_wrap();
-            dm::draw_text(ui.painter(), pos2(rect.left() + 6.0, rect.top() + 14.0), &format!("RECHERCHE{}", ".".repeat(n)), 3.0, pal.dim);
+            dm::draw_text(ui.painter(), pos2(rect.left() + 6.0, rect.top() + 14.0), &f!("RECHERCHE{}", ".".repeat(n)), 3.0, pal.dim);
             return;
         }
         if self.yt_results.is_empty() {
             return;
         }
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(format!("{} RÉSULTATS · DOUBLE-CLIC = LIRE", self.yt_results.len())).font(mono(10.5)).color(pal.dim));
+            ui.label(egui::RichText::new(f!("{} RÉSULTATS · DOUBLE-CLIC = LIRE", self.yt_results.len())).font(mono(10.5)).color(pal.dim));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if self.chip(ui, "TOUT AJOUTER", false).clicked() {
+                if self.chip(ui, tr("TOUT AJOUTER"), false).clicked() {
                     acts.push(Act::YtAddAll);
                 }
             });
@@ -1781,11 +1912,11 @@ impl App {
                         acts.push(Act::YtPlay(i));
                     }
                     resp.context_menu(|ui| {
-                        if menu_item(ui, "LIRE MAINTENANT", &self.pal()) {
+                        if menu_item(ui, tr("LIRE MAINTENANT"), &self.pal()) {
                             acts.push(Act::YtPlay(i));
                             ui.close_menu();
                         }
-                        if menu_item(ui, "AJOUTER À LA FILE", &self.pal()) {
+                        if menu_item(ui, tr("AJOUTER À LA FILE"), &self.pal()) {
                             acts.push(Act::YtAdd(i));
                             ui.close_menu();
                         }
@@ -1810,32 +1941,41 @@ impl App {
                 });
             };
 
-            section(ui, "MENU CLIC DROIT EXPLORATEUR", if self.registered { "ACTIF" } else { "INACTIF" }, self.registered);
-            ui.label(egui::RichText::new("Ajoute « Lire avec DotPlayer » et « Ajouter à la file » sur les dossiers, lecteurs et fichiers audio, plus « Ouvrir avec ». Windows 11 : sous « Afficher plus d'options » (Maj+F10).").color(pal.dim).small());
+            section(ui, tr("MENU CLIC DROIT EXPLORATEUR"), if self.registered { tr("ACTIF") } else { tr("INACTIF") }, self.registered);
+            ui.label(egui::RichText::new(tr("Ajoute « Lire avec DotPlayer » et « Ajouter à la file » sur les dossiers, lecteurs et fichiers audio, plus « Ouvrir avec ». Windows 11 : sous « Afficher plus d'options » (Maj+F10).")).color(pal.dim).small());
             ui.horizontal(|ui| {
-                if !self.registered && self.chip(ui, "INSTALLER", true).clicked() {
+                if !self.registered && self.chip(ui, tr("INSTALLER"), true).clicked() {
                     acts.push(Act::Register(true));
                 }
-                if self.registered && self.chip(ui, "RETIRER", false).clicked() {
+                if self.registered && self.chip(ui, tr("RETIRER"), false).clicked() {
                     acts.push(Act::Register(false));
                 }
             });
 
-            section(ui, "✕ FERME DANS LA ZONE DE NOTIFICATION", if self.close_to_tray { "OUI" } else { "NON" }, self.close_to_tray);
-            ui.label(egui::RichText::new("La musique continue ; clic sur l'icône pour rouvrir, clic droit → Quitter.").color(pal.dim).small());
-            if self.chip(ui, "BASCULER", false).clicked() {
+            section(ui, tr("✕ FERME DANS LA ZONE DE NOTIFICATION"), if self.close_to_tray { tr("OUI") } else { tr("NON") }, self.close_to_tray);
+            ui.label(egui::RichText::new(tr("La musique continue ; clic sur l'icône pour rouvrir, clic droit → Quitter.")).color(pal.dim).small());
+            if self.chip(ui, tr("BASCULER"), false).clicked() {
                 acts.push(Act::CloseToTray);
             }
 
-            section(ui, "THÈME", theme::THEMES[self.theme.min(2)].0, true);
+            section(ui, tr("THÈME"), tr(theme::THEMES[self.theme.min(2)].0), true);
             ui.horizontal(|ui| {
                 for (i, (name, _)) in theme::THEMES.iter().enumerate() {
-                    if self.chip(ui, name, i == self.theme).clicked() {
+                    if self.chip(ui, tr(name), i == self.theme).clicked() {
                         acts.push(Act::Theme(i));
                     }
                 }
             });
-            section(ui, "COULEUR D'ACCENT", if self.accent.is_some() { "PERSONNALISÉE" } else { "DU THÈME" }, self.accent.is_some());
+            let nom_langue = Langue::TOUTES.iter().find(|(l, _)| *l == langue::courante()).map_or("", |x| x.1).to_uppercase();
+            section(ui, tr("LANGUE"), &nom_langue, true);
+            ui.horizontal_wrapped(|ui| {
+                for (l, nom) in Langue::TOUTES {
+                    if self.chip(ui, &nom.to_uppercase(), l == langue::courante()).clicked() {
+                        acts.push(Act::Langue(l));
+                    }
+                }
+            });
+            section(ui, tr("COULEUR D'ACCENT"), if self.accent.is_some() { tr("PERSONNALISÉE") } else { tr("DU THÈME") }, self.accent.is_some());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 let base = theme::THEMES[self.theme.min(2)].1.accent;
@@ -1847,7 +1987,7 @@ impl App {
                     }
                     resp.on_hover_text(tip).clicked()
                 };
-                if swatch(ui, base, self.accent.is_none(), "accent du thème") {
+                if swatch(ui, base, self.accent.is_none(), tr("accent du thème")) {
                     acts.push(Act::Accent(None));
                 }
                 for c in theme::ACCENTS {
@@ -1857,8 +1997,23 @@ impl App {
                     }
                 }
                 let mut rgb = self.accent.unwrap_or([base.r(), base.g(), base.b()]);
-                if egui::color_picker::color_edit_button_srgb(ui, &mut rgb).on_hover_text("autre couleur").changed() {
+                if egui::color_picker::color_edit_button_srgb(ui, &mut rgb).on_hover_text(tr("autre couleur")).changed() {
                     acts.push(Act::Accent(Some(rgb)));
+                }
+            });
+
+            section(ui, tr("NOUVELLES VERSIONS"), concat!("DOTPLAYER ", env!("CARGO_PKG_VERSION")), self.cherche_versions);
+            ui.horizontal_wrapped(|ui| {
+                for (oui, nom) in [(true, tr("SIGNALÉES")), (false, tr("IGNORÉES"))] {
+                    if self.chip(ui, nom, self.cherche_versions == oui).clicked() {
+                        acts.push(Act::ChercheVersions(oui));
+                    }
+                }
+                if let Some(m) = &self.maj {
+                    let t = if m.en_cours { tr("TÉLÉCHARGEMENT…").into() } else { f!("METTRE À JOUR : {}", m.neuve.version) };
+                    if self.chip(ui, &t, true).clicked() {
+                        acts.push(Act::MetAJour);
+                    }
                 }
             });
 
@@ -1866,32 +2021,32 @@ impl App {
             let (yv, yon) = match &y {
                 None => ("…".to_string(), false),
                 Some(Some(v)) => (v.clone(), true),
-                Some(None) => ("ABSENT".to_string(), false),
+                Some(None) => (tr("ABSENT").to_string(), false),
             };
             section(ui, "YT-DLP", &yv, yon);
             let upd = self.ytdlp_update.lock().unwrap().clone();
             ui.horizontal(|ui| {
-                if self.chip(ui, "METTRE À JOUR", false).clicked() {
+                if self.chip(ui, tr("METTRE À JOUR"), false).clicked() {
                     acts.push(Act::UpdateYtdlp);
                 }
                 let (txt, ok) = upd.unwrap_or_else(|| {
                     let days = unix_now().saturating_sub(self.ytdlp_checked) / 86400;
-                    (if self.ytdlp_checked == 0 { "jamais vérifié".into() } else { format!("vérifié il y a {} j · automatique chaque semaine", days) }, true)
+                    (if self.ytdlp_checked == 0 { tr("jamais vérifié").into() } else { f!("vérifié il y a {} j · automatique chaque semaine", days) }, true)
                 });
                 ui.label(egui::RichText::new(txt).color(if ok { pal.dim } else { pal.accent }).small());
             });
-            section(ui, "SORTIE AUDIO", if self.player.has_output() { "WASAPI · OK" } else { "AUCUNE" }, self.player.has_output());
-            section(ui, "TOUCHES MÉDIA / PANNEAU WINDOWS", if self.media.is_some() { "OK" } else { "INDISPONIBLE" }, self.media.is_some());
+            section(ui, tr("SORTIE AUDIO"), if self.player.has_output() { "WASAPI · OK" } else { tr("AUCUNE") }, self.player.has_output());
+            section(ui, tr("TOUCHES MÉDIA / PANNEAU WINDOWS"), if self.media.is_some() { "OK" } else { tr("INDISPONIBLE") }, self.media.is_some());
 
             let n_ok = self.hk_ok.iter().filter(|x| **x).count();
-            section(ui, "RACCOURCIS GLOBAUX", &format!("{} ACTIFS", n_ok), n_ok > 0);
-            ui.label(egui::RichText::new("Fonctionnent même quand DotPlayer est en arrière-plan. Clic sur une combinaison puis appuie sur la nouvelle (Ctrl ou Alt obligatoire) ; Échap annule.").color(pal.dim).small());
+            section(ui, tr("RACCOURCIS GLOBAUX"), &f!("{} ACTIFS", n_ok), n_ok > 0);
+            ui.label(egui::RichText::new(tr("Fonctionnent même quand DotPlayer est en arrière-plan. Clic sur une combinaison puis appuie sur la nouvelle (Ctrl ou Alt obligatoire) ; Échap annule.")).color(pal.dim).small());
             for (i, name) in crate::hotkeys::ACTIONS.iter().enumerate() {
                 ui.horizontal(|ui| {
-                    ui.add_sized([130.0, 24.0], egui::Label::new(egui::RichText::new(*name).color(pal.ink).small()).truncate());
+                    ui.add_sized([130.0, 24.0], egui::Label::new(egui::RichText::new(tr(name)).color(pal.ink).small()).truncate());
                     let capturing = self.hk_capture == Some(i);
                     let text = if capturing {
-                        "APPUIE…".to_string()
+                        tr("APPUIE…").to_string()
                     } else {
                         self.hotkeys[i].as_ref().map(|c| c.label()).unwrap_or_else(|| "—".into())
                     };
@@ -1900,26 +2055,26 @@ impl App {
                     }
                     if self.hotkeys[i].is_some() && !capturing {
                         if !self.hk_ok.get(i).copied().unwrap_or(false) && self.hk_capture.is_none() {
-                            ui.label(egui::RichText::new("PRIS PAR UN AUTRE PROGRAMME").color(pal.accent).small());
+                            ui.label(egui::RichText::new(tr("PRIS PAR UN AUTRE PROGRAMME")).color(pal.accent).small());
                         }
-                        if self.chip(ui, "✕", false).on_hover_text("retirer").clicked() {
+                        if self.chip(ui, "✕", false).on_hover_text(tr("retirer")).clicked() {
                             acts.push(Act::HotkeyClear(i));
                         }
                     }
                 });
             }
-            if self.chip(ui, "PAR DÉFAUT", false).clicked() {
+            if self.chip(ui, tr("PAR DÉFAUT"), false).clicked() {
                 acts.push(Act::HotkeyReset);
             }
 
-            section(ui, "RACCOURCIS DE LA FENÊTRE", "", false);
+            section(ui, tr("RACCOURCIS DE LA FENÊTRE"), "", false);
             for (k, v) in [
-                ("ESPACE", "lecture / pause"),
+                (tr("ESPACE"), tr("lecture / pause")),
                 ("← →", "-5 s / +5 s"),
-                ("CTRL ← →", "piste préc. / suiv."),
-                ("↑ ↓", "volume"),
-                ("CTRL O", "ouvrir un dossier"),
-                ("MOLETTE", "volume (survol du bouton)"),
+                (tr("CTRL ← →"), tr("piste préc. / suiv.")),
+                ("↑ ↓", tr("volume")),
+                (tr("CTRL O"), tr("ouvrir un dossier")),
+                (tr("MOLETTE"), tr("volume (survol du bouton)")),
             ] {
                 ui.horizontal(|ui| {
                     ui.add_space(14.0);
@@ -2040,8 +2195,16 @@ fn caps_text(p: &Painter, center: egui::Pos2, text: &str, font: egui::FontId, co
 
 
 impl eframe::App for App {
+    #[cfg(debug_assertions)]
+    fn raw_input_hook(&mut self, ctx: &Context, raw: &mut egui::RawInput) {
+        if let Some(e) = &mut self.essai {
+            e.joue(ctx, raw);
+        }
+    }
+
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         self.handle_events(ctx);
+        self.suit_mise_a_jour(ctx);
         if std::mem::take(&mut self.start_mini) {
             self.set_mini(true, ctx);
         }
@@ -2089,7 +2252,7 @@ impl eframe::App for App {
             }
             self.titlebar(ui, &mut acts);
             ui.add_space(2.0);
-            if self.display(ui, false).on_hover_text("clic : visualisation · double-clic : mini-lecteur").double_clicked() {
+            if self.display(ui, false).on_hover_text(tr("clic : visualisation · double-clic : mini-lecteur")).double_clicked() {
                 acts.push(Act::Mini);
             }
             ui.add_space(2.0);
@@ -2116,10 +2279,10 @@ impl eframe::App for App {
             p.rect_filled(r, 0.0, pal.body.gamma_multiply(0.92));
             p.rect_stroke(r.shrink(14.0), 18.0, Stroke::new(2.0, pal.accent));
             let add = ctrl_held();
-            let txt = if add { "AJOUTER" } else { "REMPLACER" };
+            let txt = if add { tr("AJOUTER") } else { tr("REMPLACER") };
             let w = dm::text_cols(txt) as f32 * 6.0;
             dm::draw_text(&p, pos2(r.center().x - w / 2.0, r.center().y - 21.0), txt, 6.0, pal.accent);
-            let hint = if add { "ajout à la fin de la file" } else { "remplace la file · Ctrl pour ajouter" };
+            let hint = if add { tr("ajout à la fin de la file") } else { tr("remplace la file · Ctrl pour ajouter") };
             p.text(pos2(r.center().x, r.center().y + 34.0), egui::Align2::CENTER_CENTER, hint, theme::mono(12.0), pal.dim);
             ctx.request_repaint_after(Duration::from_millis(50));
         }
@@ -2146,6 +2309,8 @@ impl eframe::App for App {
             repeat: self.repeat,
             close_to_tray: self.close_to_tray,
             viz: self.viz,
+            langue: self.langue,
+            cherche_versions: self.cherche_versions,
         };
         eframe::set_value(storage, eframe::APP_KEY, &s);
         // eframe relit toujours sa propre géométrie (clé « window ») au démarrage ;

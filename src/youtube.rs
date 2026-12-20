@@ -1,12 +1,14 @@
 //! Recherche et résolution de flux YouTube via yt-dlp (exécutable externe).
 
+use crate::f;
+use crate::langue::tr;
 use crate::library::{Source, Track};
 use crate::pipe_stream::PipeStream;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// yt-dlp à côté de l'exe, sinon celui du PATH.
 fn ytdlp() -> Command {
@@ -31,7 +33,7 @@ pub fn version() -> Option<String> {
 pub fn self_update() -> Result<String, String> {
     let out = ytdlp().arg("-U").output().map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {
-            "yt-dlp introuvable".to_string()
+            tr("yt-dlp introuvable").to_string()
         } else {
             e.to_string()
         }
@@ -39,9 +41,9 @@ pub fn self_update() -> Result<String, String> {
     let text = format!("{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     let last = text.lines().map(str::trim).filter(|l| !l.is_empty()).last().unwrap_or("").to_string();
     if text.contains("is up to date") {
-        Ok("À JOUR".into())
+        Ok(tr("À JOUR").into())
     } else if let Some(l) = text.lines().find(|l| l.contains("Updated yt-dlp to")) {
-        Ok(format!("MIS À JOUR : {}", l.split("Updated yt-dlp to").nth(1).unwrap_or("").trim().trim_start_matches("stable@")))
+        Ok(f!("MIS À JOUR : {}", l.split("Updated yt-dlp to").nth(1).unwrap_or("").trim().trim_start_matches("stable@")))
     } else if out.status.success() {
         Ok(last)
     } else {
@@ -52,14 +54,14 @@ pub fn self_update() -> Result<String, String> {
 fn run(cmd: &mut Command) -> Result<String, String> {
     let out = cmd.output().map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {
-            "yt-dlp introuvable (winget install yt-dlp.yt-dlp)".to_string()
+            tr("yt-dlp introuvable (winget install yt-dlp.yt-dlp)").to_string()
         } else {
             e.to_string()
         }
     })?;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
-        let line = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("erreur yt-dlp");
+        let line = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or(tr("erreur yt-dlp"));
         return Err(line.trim().to_string());
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
@@ -145,7 +147,7 @@ pub fn open_stream(id: &str, fast: bool) -> Result<(PipeStream, Option<Duration>
         .spawn()
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
-                "yt-dlp introuvable (winget install yt-dlp.yt-dlp)".to_string()
+                tr("yt-dlp introuvable (winget install yt-dlp.yt-dlp)").to_string()
             } else {
                 e.to_string()
             }

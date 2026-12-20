@@ -78,7 +78,15 @@ struct Command {
 
 impl IExplorerCommand_Impl for Command_Impl {
     fn GetTitle(&self, _items: Option<&IShellItemArray>) -> windows::core::Result<PWSTR> {
-        dup(if self.enqueue { "Ajouter à la file DotPlayer" } else { "Lire avec DotPlayer" })
+        // langue de Windows : 10 octets de poids faible de son identifiant
+        let langue = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() } & 0x3FF;
+        let (lire, ajouter) = match langue {
+            0x0C => ("Lire avec DotPlayer", "Ajouter à la file DotPlayer"),
+            0x0A => ("Reproducir con DotPlayer", "Añadir a la cola de DotPlayer"),
+            0x07 => ("Mit DotPlayer abspielen", "Zur DotPlayer-Liste hinzufügen"),
+            _ => ("Play with DotPlayer", "Add to DotPlayer queue"),
+        };
+        dup(if self.enqueue { ajouter } else { lire })
     }
 
     fn GetIcon(&self, _items: Option<&IShellItemArray>) -> windows::core::Result<PWSTR> {

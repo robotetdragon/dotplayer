@@ -3,6 +3,8 @@
 //! L'Opus (que symphonia 0.5 sait extraire de l'Ogg et du WebM mais pas décoder) passe
 //! par rusty-opus, un décodeur en pur Rust.
 
+use crate::f;
+use crate::langue::tr;
 use rodio::source::SeekError;
 use rodio::Source;
 use std::io::{Read, Seek, SeekFrom};
@@ -84,20 +86,20 @@ impl AudioDecoder {
         }
         let probed = symphonia::default::get_probe()
             .format(&hint, mss, &FormatOptions { enable_gapless: true, ..Default::default() }, &MetadataOptions::default())
-            .map_err(|e| format!("format non reconnu : {}", e))?;
+            .map_err(|e| f!("format non reconnu : {}", e))?;
         let format = probed.format;
         seekable.store(true, Ordering::Relaxed);
         let track = format
             .tracks()
             .iter()
             .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
-            .ok_or("aucune piste audio")?;
+            .ok_or(tr("aucune piste audio"))?;
         let track_id = track.id;
         let params = track.codec_params.clone();
         let decoder = if params.codec == CODEC_TYPE_OPUS {
             let ch = params.channels.map(|c| c.count()).unwrap_or(2);
             if ch > 2 {
-                return Err(format!("Opus {} canaux non supporté", ch));
+                return Err(f!("Opus {} canaux non supporté", ch));
             }
             // pré-saut : en-tête OpusHead (WebM) ou délai fourni par le démultiplexeur Ogg
             let mut skip = params.delay.unwrap_or(0) as usize;
@@ -112,7 +114,7 @@ impl AudioDecoder {
             Codec::Sym(
                 symphonia::default::get_codecs()
                     .make(&params, &DecoderOptions::default())
-                    .map_err(|e| format!("codec non supporté : {}", e))?,
+                    .map_err(|e| f!("codec non supporté : {}", e))?,
             )
         };
         let opus = matches!(decoder, Codec::Opus { .. });
@@ -132,7 +134,7 @@ impl AudioDecoder {
             ended: false,
         };
         if !d.refill() {
-            return Err("aucun son décodé".into());
+            return Err(tr("aucun son décodé").into());
         }
         Ok(d)
     }
