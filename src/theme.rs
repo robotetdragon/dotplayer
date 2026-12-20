@@ -1,4 +1,4 @@
-//! Trois palettes : « TE » (clair, gris boîtier + orange), « NOTHING » (noir, blanc, rouge)
+//! Trois palettes : « CLAIR » (gris boîtier + orange), « SOMBRE » (noir, blanc, rouge)
 //! et « PHOSPHORE » (ardoise, écran vert phosphore). La couleur d'accent peut être remplacée.
 
 use egui::{Color32, FontData, FontDefinitions, FontFamily, FontId, TextStyle};
@@ -26,7 +26,7 @@ const fn hex(c: u32) -> Color32 {
     Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)
 }
 
-pub const TE: Pal = Pal {
+pub const CLAIR: Pal = Pal {
     dark: false,
     body: hex(0xE9E9E6),
     panel: hex(0xF4F4F1),
@@ -44,7 +44,7 @@ pub const TE: Pal = Pal {
     dot_dim: hex(0x6E6E6A),
 };
 
-pub const NOTHING: Pal = Pal {
+pub const SOMBRE: Pal = Pal {
     dark: true,
     body: hex(0x000000),
     panel: hex(0x0B0B0B),
@@ -80,7 +80,7 @@ pub const PHOSPHORE: Pal = Pal {
     dot_dim: hex(0x2E6B44),
 };
 
-pub const THEMES: [(&str, &Pal); 3] = [("TE", &TE), ("NOTHING", &NOTHING), ("PHOSPHORE", &PHOSPHORE)];
+pub const THEMES: [(&str, &Pal); 3] = [("CLAIR", &CLAIR), ("SOMBRE", &SOMBRE), ("PHOSPHORE", &PHOSPHORE)];
 
 /// Accents proposés (en plus de celui du thème).
 pub const ACCENTS: [u32; 7] = [0xFF4F00, 0xD71921, 0xFFC700, 0x3DDC84, 0x2F6BFF, 0xFF4FA3, 0x8B5CF6];
@@ -118,7 +118,7 @@ pub fn install_fonts(ctx: &egui::Context) {
             }
         }
     };
-    // Bahnschrift (DIN) : très proche de la typo des appareils TE.
+    // Bahnschrift (DIN) : une typo d'appareil, présente dans Windows.
     add("bahn", "bahnschrift.ttf", FontFamily::Proportional, true);
     add("consolas", "consola.ttf", FontFamily::Monospace, true);
     // Repli pour les titres japonais / chinois / coréens / symboles.

@@ -10,12 +10,12 @@ sources: [src/app.rs, src/theme.rs, src/dotmatrix.rs, src/hotkeys.rs]
 
 ## Direction visuelle
 
-Un « appareil » plutôt qu'une fenêtre d'application, inspiré de Teenage Engineering (OP-1) et de l'esthétique Nothing (NThing-UI). Le code et les visuels sont originaux.
+Un « appareil » plutôt qu'une fenêtre d'application. Le code et les visuels sont originaux.
 
 | Thème | Boîtier | Accent | Écran |
 |---|---|---|---|
-| **TE** (clair, par défaut) | gris `#E9E9E6`, touches blanches avec ombre portée, coins arrondis | orange `#FF4F00` | noir, points blancs |
-| **NOTHING** (sombre) | noir, touches rondes cerclées | rouge `#D71921` | noir, points blancs |
+| **CLAIR** (par défaut) | gris `#E9E9E6`, touches blanches avec ombre portée, coins arrondis | orange `#FF4F00` | noir, points blancs |
+| **SOMBRE** | noir, touches rondes cerclées | rouge `#D71921` | noir, points blancs |
 | **PHOSPHORE** (sombre) | ardoise `#1B211E`, touches rondes | vert `#3DDC84` | noir, points vert phosphore `#8CFFAE` |
 
 La **couleur d'accent** peut remplacer celle du thème (onglet SYSTÈME) : 7 teintes proposées ou une couleur libre. Le texte posé sur l'accent passe en noir quand l'accent est clair. Thème et accent sont sauvegardés (`theme`, `accent`).

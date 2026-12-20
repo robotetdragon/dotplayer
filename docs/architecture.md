@@ -26,7 +26,7 @@ Un seul exécutable `dotplayer.exe` (Rust, egui/eframe), plus une DLL `dotplayer
 | `src/hotkeys.rs` | Raccourcis globaux (`RegisterHotKey`), saisie et libellés |
 | `src/icon.rs` | Icône dessinée par code, partagée avec `build.rs` |
 | `src/dotmatrix.rs` | Police 5×7 en points, texte défilant |
-| `src/theme.rs` | Palettes TE / Nothing / Phosphore, couleur d'accent, polices Windows |
+| `src/theme.rs` | Palettes Clair / Sombre / Phosphore, couleur d'accent, polices Windows |
 | `build.rs` | Intègre l'icône dans l'exe (ressource Windows via `windres`) |
 | `shellext/` | Crate séparé : la DLL `IExplorerCommand` du menu Windows 11 |
 | `packaging/` | Installateur MSI : source WiX, script de construction et de signature, script de test |

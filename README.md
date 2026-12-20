@@ -2,7 +2,7 @@
 
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-orange.svg)](LICENSE) [![Télécharger](https://img.shields.io/github/v/release/robotetdragon/dotplayer?label=t%C3%A9l%C3%A9charger&color=ff4f00)](https://github.com/robotetdragon/dotplayer/releases/latest)
 
-Lecteur de musique pour Windows, écrit en Rust : fichiers locaux et streaming YouTube, interface « appareil » à écran dot-matrix (inspirée de Teenage Engineering et de l'esthétique Nothing), et intégration poussée à Windows.
+Lecteur de musique pour Windows, écrit en Rust : fichiers locaux et streaming YouTube, interface « appareil » à écran dot-matrix, et intégration poussée à Windows.
 
 <p align="center"><a href="https://github.com/robotetdragon/dotplayer/releases/download/v0.2.6/DotPlayer-0.2.6.msi"><b>⬇ Télécharger l'installateur — DotPlayer 0.2.6 (MSI, 4,5 Mo)</b></a><br><sub>Windows 10 / 11 64 bits · <a href="https://github.com/robotetdragon/dotplayer/releases">toutes les versions</a></sub></p>
 
@@ -16,7 +16,7 @@ Documentation complète (architecture, audio, YouTube, intégration Windows, pro
 - **YouTube** : recherche, URL de vidéo ou de playlist ; lecture par [yt-dlp](https://github.com/yt-dlp/yt-dlp), mis à jour automatiquement chaque semaine.
 - **Clic droit dans l'Explorateur** : « Lire avec DotPlayer » et « Ajouter à la file DotPlayer » sur les dossiers et fichiers audio, dans le menu principal de Windows 11 et dans « Afficher plus d'options ».
 - **Windows** : touches média et panneau média (SMTC), boutons sous la miniature de la barre des tâches, icône dans la zone de notification, raccourcis globaux configurables.
-- **Interface** : trois thèmes (TE, NOTHING, PHOSPHORE) et couleur d'accent libre, mini-lecteur toujours au premier plan, trois visualisations (clic sur l'écran), file réordonnable par glisser-déposer.
+- **Interface** : trois thèmes (CLAIR, SOMBRE, PHOSPHORE) et couleur d'accent libre, mini-lecteur toujours au premier plan, trois visualisations (clic sur l'écran), file réordonnable par glisser-déposer.
 - **Glisser-déposer** : déposer remplace la file, Ctrl + déposer l'ajoute.
 
 ## Télécharger et installer

@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Modifié
+- Les deux premiers thèmes s'appellent maintenant CLAIR et SOMBRE. Leur apparence ne change pas, et le thème choisi est gardé.
+
 ## [0.2.6] - 2026-12-18
 
 ### Ajouté
@@ -62,7 +67,7 @@ Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changel
 ### Ajouté
 - Lecteur de fichiers locaux (MP3, FLAC, WAV, OGG, M4A/AAC, ALAC, AIFF…) avec tags et scan récursif des dossiers.
 - Streaming YouTube par yt-dlp : recherche, vidéos et playlists.
-- Interface « appareil » à écran dot-matrix, thèmes TE (clair) et NOTHING (sombre).
+- Interface « appareil » à écran dot-matrix, thèmes CLAIR et SOMBRE.
 - Menu clic droit « Lire avec DotPlayer » et « Ajouter à la file DotPlayer », dans le menu classique et dans le menu principal de Windows 11 (deux entrées directes, sans sous-menu).
 - Instance unique, touches média et panneau média de Windows (SMTC).
 - Boutons précédent, lecture et suivant sous la miniature de la barre des tâches.

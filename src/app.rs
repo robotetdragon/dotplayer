@@ -43,7 +43,7 @@ struct Saved {
     dark: bool,
     shuffle: bool,
     repeat: Repeat,
-    /// 0 TE, 1 NOTHING, 2 PHOSPHORE (absent dans les anciennes sauvegardes : déduit de `dark`)
+    /// 0 CLAIR, 1 SOMBRE, 2 PHOSPHORE (absent dans les anciennes sauvegardes : déduit de `dark`)
     #[serde(default)]
     theme: Option<usize>,
     #[serde(default)]
@@ -1072,7 +1072,7 @@ impl App {
         let p = ui.painter();
         p.circle_filled(pos2(rect.left() + 4.0, rect.center().y), 4.0, pal.accent);
         p.text(pos2(rect.left() + 16.0, rect.center().y), Align2::LEFT_CENTER, "DOTPLAYER", mono(11.0), pal.ink);
-        p.text(pos2(rect.left() + 92.0, rect.center().y), Align2::LEFT_CENTER, "TP-1 / AUDIO", mono(11.0), pal.dim);
+        p.text(pos2(rect.left() + 92.0, rect.center().y), Align2::LEFT_CENTER, "AUDIO", mono(11.0), pal.dim);
 
         let btn = |i: f32, id: &str| {
             let c = pos2(rect.right() - 9.0 - i * 26.0, rect.center().y);
