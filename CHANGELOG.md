@@ -4,6 +4,8 @@ Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changel
 
 ## [Non publié]
 
+## [0.3.2] - 2026-12-21
+
 ### Ajouté
 - La file en cassettes : chaque dossier devient une cassette, ouverte quand elle joue, repliée sinon, avec ▶ pour la lancer et un clic droit pour la retirer.
 - Un quatrième visualiseur : deux bobines de magnétophone qui tournent, la bande passant de l'une à l'autre au fil de la cassette.

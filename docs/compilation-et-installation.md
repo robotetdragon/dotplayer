@@ -37,7 +37,7 @@ Le dossier `target` est **hors de Nextcloud**, dans `C:\Users\chris\.cargo\targe
 
 1. compile l'exe et la DLL (`-NoBuild` pour sauter cette étape) ;
 2. prépare `msi-stage\` dans le dossier `target` : exe, DLL, `dotplayer.ico`, et les manifestes et logos des paquets, écrits par `dotplayer.exe --package-assets` ;
-3. signe l'exe et la DLL, empaquette `pkg-play.msix` et `pkg-queue.msix` (`makeappx pack /nv`, paquets « sparse ») puis les signe ;
+3. signe l'exe et la DLL, empaquette `pkg-play.msix` (`makeappx pack /nv`, paquets « sparse ») puis les signe ;
 4. construit le MSI avec WiX (`packaging\dotplayer.wxs`) et le signe.
 
 Le MSI, à l'installation (droits administrateur demandés une fois) :
@@ -95,7 +95,7 @@ Le dossier est sur un disque exFAT : git demande `safe.directory` pour ce chemin
 
 ## Fichiers du dossier d'installation
 
-- **MSI** (`C:\Program Files\DotPlayer`) : `dotplayer.exe`, `dotplayer_shell.dll`, `dotplayer.ico`, `dotplayer.cer`, `pkg-play.msix`, `pkg-queue.msix`, tous signés sauf l'icône. Rien n'y est écrit ensuite.
-- **Développement** (`%LOCALAPPDATA%\Programs\DotPlayer`) : `dotplayer.exe`, `dotplayer_shell.dll`, `dotplayer.ico`, et pour chacun des dossiers `pkg-play\` et `pkg-queue\` un `AppxManifest.xml` et un `logo.png`, regénérés à chaque `--register`.
+- **MSI** (`C:\Program Files\DotPlayer`) : `dotplayer.exe`, `dotplayer_shell.dll`, `dotplayer.ico`, `dotplayer.cer`, `pkg-play.msix`, tous signés sauf l'icône. Rien n'y est écrit ensuite.
+- **Développement** (`%LOCALAPPDATA%\Programs\DotPlayer`) : `dotplayer.exe`, `dotplayer_shell.dll`, `dotplayer.ico`, et dans le dossier `pkg-play\` un `AppxManifest.xml` et un `logo.png`, regénérés à chaque `--register`.
 
 Related: [Intégration Windows](integration-windows.md), [Référence](reference.md), [Journal des problèmes résolus](journal-des-problemes.md)
