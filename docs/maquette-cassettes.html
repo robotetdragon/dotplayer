@@ -1,0 +1,200 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>DotPlayer — maquette cassettes</title>
+<style>
+body{font-family:Bahnschrift,"Segoe UI",sans-serif;margin:24px;background:#f6f6f4;color:#141414}
+h1{font-weight:600;letter-spacing:.04em;margin:0 0 6px} p.note{color:#666;max-width:900px;margin:0 0 20px;line-height:1.45}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px}
+.cap{font:600 12px Consolas,monospace;letter-spacing:.12em;color:#8C8C86}
+.dev{--body:#E9E9E6;--panel:#F4F4F1;--key:#FAFAF8;--ink:#141414;--dim:#8C8C86;--line:#D2D2CD;--accent:#FF4F00;--disp:#121212;--dot:#F0F0EA;--dotoff:#232323;--shell:#2B2B29;--label:#FAFAF8;
+  background:var(--body);color:var(--ink);border-radius:22px;padding:16px;width:440px;box-sizing:border-box;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.dev.sombre{--body:#000;--panel:#0B0B0B;--key:#1A1A1A;--ink:#F4F4F4;--dim:#7C7C7C;--line:#262626;--accent:#D71921;--disp:#000;--dot:#fff;--dotoff:#161616;--shell:#161616;--label:#E9E9E6}
+.bar{display:flex;align-items:center;gap:8px;font:600 13px Consolas,monospace;letter-spacing:.12em;margin-bottom:12px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.screen{background:var(--disp);border-radius:14px;min-height:70px;padding:12px 14px;box-sizing:border-box;color:var(--dot);font:600 11px Consolas,monospace;letter-spacing:.14em;display:flex;flex-direction:column;justify-content:space-between}
+.screen b{font-size:17px;letter-spacing:.2em}
+.screen.big{height:236px;padding:14px 16px}.screen .sub{font:12.5px Bahnschrift,sans-serif;letter-spacing:0;color:#8C8C86}.screen svg.k7viz{display:block;width:100%;height:132px;margin:4px 0 2px}.screen .tm{display:flex;justify-content:space-between}
+.tabs{display:flex;gap:4px;align-items:center;margin:14px 0 10px;font:600 11px Consolas,monospace;letter-spacing:.1em}
+.tab{padding:6px 12px;border-radius:13px;color:var(--dim)} .tab.on{background:var(--ink);color:var(--body)}
+.tabs .tot{margin-left:auto;color:var(--dim);font-size:10.5px}
+.list{display:flex;flex-direction:column;gap:6px}
+
+/* cassette ouverte */
+.k7{position:relative;padding:4px 0}
+.k7 .lab{color:var(--ink);padding:2px 10px 2px 12px;position:relative}
+.k7 .lab::before{content:"";position:absolute;left:2px;top:3px;bottom:3px;width:2px;border-radius:1px;background:var(--accent)}
+.k7 .t{font:600 11.5px Consolas,monospace;letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.k7 .s{font:10.5px Consolas,monospace;color:var(--dim);letter-spacing:.06em;display:flex;justify-content:space-between;margin-top:2px}
+.k7 .win{margin:8px auto 0;width:78%;height:46px;background:#0d0d0c;border-radius:23px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;box-sizing:border-box;position:relative}
+.reel{width:38px;height:38px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center}
+.reel .tape{position:absolute;border-radius:50%;background:#3a2a20}
+.reel svg{width:22px;height:22px;position:relative}
+.spin svg{animation:r 2.4s linear infinite}
+@keyframes r{to{transform:rotate(-360deg)}}
+.win .band{position:absolute;left:44px;right:44px;bottom:7px;height:2px;background:#3a2a20}
+.k7 .side{position:absolute;left:16px;bottom:14px;font:700 11px Consolas,monospace;color:var(--accent)}
+.k7 .pct{position:absolute;right:16px;bottom:14px;font:10px Consolas,monospace;color:#8C8C86}
+
+/* pistes de la cassette ouverte */
+.tracks{padding:4px 0 2px}
+.tr{display:flex;align-items:center;height:34px;padding:0 10px;border-radius:8px;font-size:13.5px;gap:12px}
+.tr .n{font:10.5px Consolas,monospace;color:var(--dim);width:22px}
+.tr .d{margin-left:auto;font:10.5px Consolas,monospace;color:var(--dim)}
+.tr.cur{background:var(--key)} .tr.cur .n{color:var(--accent)} .tr.lu{color:var(--dim)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:10px;width:22px}.eq i{width:3px;background:var(--accent);border-radius:1px;animation:e .8s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:.25s}.eq i:nth-child(3){animation-delay:.5s}@keyframes e{from{height:2px}to{height:10px}}
+
+/* cassette repliée */
+.mini{display:flex;align-items:center;gap:12px;height:46px;padding:0 10px;border-radius:10px;border:1px solid transparent}
+.mini:hover{background:var(--key)}
+.ico{width:34px;height:22px;border-radius:4px;background:var(--shell);flex:none;position:relative}
+.ico::before{content:"";position:absolute;left:3px;right:3px;top:3px;height:6px;border-radius:2px;background:var(--label)}
+.ico::after{content:"";position:absolute;left:9px;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--label);box-shadow:11px 0 0 var(--label)}
+.mini .a{display:flex;flex-direction:column;min-width:0}
+.mini .a b{font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .a span{font:10.5px Consolas,monospace;color:var(--dim);letter-spacing:.04em}
+.mini .r{margin-left:auto;font:10.5px Consolas,monospace;color:var(--dim);display:flex;gap:10px;align-items:center}
+.mini .pl{width:24px;height:24px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--ink)}
+.mini.fait .a b{color:var(--dim)}
+.mini .bar2{position:absolute}
+.ghost .ico{opacity:.35}.ghost .a b{background:var(--line);color:transparent;border-radius:4px;width:150px}.ghost .a span{background:var(--line);color:transparent;border-radius:4px;width:90px;margin-top:4px}
+.load{font:600 10.5px Consolas,monospace;letter-spacing:.1em;color:var(--dim);display:flex;align-items:center;gap:10px;padding:6px 10px}
+.load .g{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.load .g i{display:block;height:100%;width:28%;background:var(--accent)}
+.sep{font:600 10px Consolas,monospace;letter-spacing:.14em;color:var(--dim);padding:8px 10px 2px}
+
+.plan{max-width:900px;margin-top:30px;line-height:1.5}
+.plan h2{font-weight:600;font-size:19px;margin:22px 0 8px}
+.plan li{margin:4px 0}
+code{background:#ecece8;padding:1px 5px;border-radius:4px;font-size:.92em}
+</style></head><body>
+<h1>DotPlayer — la file en cassettes</h1>
+<p class="note">Maquette, rien n'est encore codé. Chaque sous-dossier qui contient des morceaux devient une cassette. La cassette en cours s'affiche <b>dans l'écran</b>, réduite à deux bobines de magnétophone à bandes, flasques en métal ajouré, sobres comme chez Dieter Rams, comme quatrième visualiseur (un clic sur l'écran passe de l'un à l'autre) : les bobines tournent en lecture, s'arrêtent en pause, et la bande passe de la bobine de gauche à celle de droite au fil de l'album. Dans la liste, la cassette en cours n'est plus qu'une étiquette discrète, un fin trait d'accent devant son nom, suivie de ses pistes ; les autres restent repliées sur une ligne.</p>
+
+<div class="row">
+
+<div class="col"><div class="cap">1 · PENDANT LE CHARGEMENT D'UN GROS DOSSIER</div>
+<section class="dev">
+  <div class="bar"><span class="dot"></span>DOTPLAYER</div>
+  <div class="screen"><span>PLAY · 001/012 · LOC</span><b>ALBUM ONE</b><span>LECTURE DU DOSSIER · 14/58</span></div>
+  <div class="tabs"><span class="tab on">FILE</span><span class="tab">YOUTUBE</span><span class="tab">SYSTÈME</span><span class="tot">14 K7 · 168 PISTES…</span></div>
+  <div class="load">14 / 58 DOSSIERS<span class="g"><i></i></span></div>
+  <div class="list">
+    <div class="mini"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+    <div class="mini"><span class="a"><b>Live 1998 — Disque 1</b><span>ARTISTE A · 9 PISTES</span></span><span class="r">52:41<span class="pl">▶</span></span></div>
+    <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+    <div class="mini"><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+    <div class="mini ghost"><span class="a"><b>.</b><span>.</span></span></div>
+    <div class="mini ghost"><span class="a"><b>.</b><span>.</span></span></div>
+  </div>
+</section>
+<p class="note" style="width:440px;font-size:13px">Le premier album joue dès qu'il est lu, sans attendre la fin du scan. Les cassettes arrivent au fur et à mesure, et l'écran indique où en est le scan.</p>
+</div>
+
+<div class="col"><div class="cap">2 · EN LECTURE — CLAIR · VISUALISEUR CASSETTE</div>
+<section class="dev">
+  <div class="bar"><span class="dot"></span>DOTPLAYER</div>
+  <div class="screen big"><span>PLAY · 018/412 · LOC · RND</span><b>SECOND SONG</b><svg class="k7viz" viewBox="0 0 360 132" data-joue="1" data-p="0.38"></svg><span class="tm"><span>02:14</span><span>K7 38 %</span><span>-01:52</span></span></div>
+  <div class="tabs"><span class="tab on">FILE</span><span class="tab">YOUTUBE</span><span class="tab">SYSTÈME</span><span class="tot">58 K7 · 412 PISTES · 31H08</span></div>
+  <div class="list">
+    <div class="mini fait"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+    <div class="k7">
+      <div class="lab"><div class="t">LIVE 1998 — DISQUE 1</div><div class="s"><span>ARTISTE A</span><span>9 PISTES · 52:41</span></div></div>
+    </div>
+    <div class="tracks">
+      <div class="tr lu"><span class="n">01</span>Ouverture<span class="d">04:12</span></div>
+      <div class="tr lu"><span class="n">02</span>First Song<span class="d">05:30</span></div>
+      <div class="tr cur"><span class="n"><span class="eq"><i></i><i></i><i></i></span></span>Second Song<span class="d">04:06</span></div>
+      <div class="tr"><span class="n">04</span>Interlude<span class="d">01:58</span></div>
+      <div class="tr"><span class="n">05</span>Long Road<span class="d">07:44</span></div>
+    </div>
+    <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+    <div class="mini"><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+  </div>
+</section>
+</div>
+
+<div class="col"><div class="cap">3 · EN PAUSE — SOMBRE</div>
+<section class="dev sombre">
+  <div class="bar"><span class="dot"></span>DOTPLAYER</div>
+  <div class="screen big"><span>PAUSE · 018/412 · LOC</span><b>SECOND SONG</b><svg class="k7viz" viewBox="0 0 360 132" data-joue="0" data-p="0.38"></svg><span class="tm"><span>02:14</span><span>K7 38 %</span><span>-01:52</span></span></div>
+  <div class="tabs"><span class="tab on">FILE</span><span class="tab">YOUTUBE</span><span class="tab">SYSTÈME</span><span class="tot">58 K7 · 412 PISTES · 31H08</span></div>
+  <div class="list">
+    <div class="k7">
+      <div class="lab"><div class="t">LIVE 1998 — DISQUE 1</div><div class="s"><span>ARTISTE A</span><span>9 PISTES · 52:41</span></div></div>
+    </div>
+    <div class="tracks">
+      <div class="tr cur"><span class="n">03</span>Second Song<span class="d">04:06</span></div>
+      <div class="tr"><span class="n">04</span>Interlude<span class="d">01:58</span></div>
+    </div>
+    <div class="sep">AUTRES CASSETTES</div>
+    <div class="mini"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+    <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+  </div>
+</section>
+<p class="note" style="width:440px;font-size:13px">En pause, les bobines s'arrêtent. Un clic sur l'étiquette replie la cassette, un clic sur ▶ lance une autre cassette depuis le début.</p>
+</div>
+</div>
+
+<div class="plan">
+<h2>Pourquoi un gros dossier marche moins bien aujourd'hui</h2>
+<ol>
+<li><b>Rien ne s'affiche avant la fin du scan.</b> <code>library::scan</code> parcourt tout l'arbre et lit les tags de chaque fichier, un par un, sur un seul fil. Avec des milliers de morceaux, on attend devant « LECTURE DU DOSSIER… » sans rien entendre.</li>
+<li><b>Une seule longue liste.</b> Tous les sous-dossiers sont mis bout à bout. On ne voit plus où commence un album, et on ne peut ni en lancer un, ni le retirer d'un coup.</li>
+<li><b>Petit à-coup toutes les 15 secondes.</b> La sauvegarde copie et réécrit toute la file à chaque fois. Avec plusieurs milliers de pistes, ça se sent pendant le défilement ou dans le visualiseur.</li>
+</ol>
+<h2>Ce que je propose de faire</h2>
+<ul>
+<li><b>Scan par dossier, envoyé au fur et à mesure.</b> Chaque sous-dossier terminé arrive aussitôt dans la file. La lecture commence avec le premier, et l'écran affiche « LECTURE DU DOSSIER · 14/58 ».</li>
+<li><b>Tags lus en parallèle</b>, sur plusieurs fils, pour aller plus vite sur disque SSD ou réseau.</li>
+<li><b>Vue cassettes dans l'onglet FILE</b>, comme ci-dessus. La cassette en cours est ouverte, les autres sont repliées, et un clic en ouvre une. Les bobines suivent la lecture : la bande passe de gauche à droite à mesure qu'on avance dans l'album. ▶ lance une cassette, et le glisser-déposer sert aussi à réordonner les cassettes. Une file d'un seul dossier sans sous-dossiers, ou de pistes YouTube, garde la liste actuelle.</li>
+<li><b>Sauvegarde de la file seulement quand elle change</b>, et plus toutes les 15 secondes.</li>
+</ul>
+</div>
+<script>
+// cassette en vectoriel, dans l'esprit des appareils de Dieter Rams : traits fins, formes géométriques,
+// une seule couleur d'accent, rien de décoratif
+const NS = 'http://www.w3.org/2000/svg';
+const el = (parent, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const cassettes = [...document.querySelectorAll('svg.k7viz')].map(svg => {
+  const s = svg.closest('.sombre') !== null;
+  const metal = s ? '#D9D9D4' : '#E4E4DF', arete = s ? '#9A9A94' : '#A8A8A2', bande = '#3B2E26', spire = '#4C3B30',
+        moyeu = s ? '#1A1A1A' : '#202020', acc = s ? '#D71921' : '#FF4F00';
+  const p = +svg.dataset.p, joue = svg.dataset.joue === '1';
+  // deux bobines de magnétophone : flasque en métal ajouré de trois fenêtres, la bande se voit au travers
+  const cy = 66, R = 61, cg = 92, cd = 268;
+  const rg = 24 + 33 * (1 - p), rd = 24 + 33 * p;
+  const arc = (cx, r, a0, a1, sens) => `${cx + r * Math.cos(a0)} ${cy + r * Math.sin(a0)} A ${r} ${r} 0 0 ${sens} ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}`;
+  const bobine = (cx, r) => {
+    el(svg, 'circle', { cx, cy, r, fill: bande });
+    for (let k = 30; k < r; k += 6) el(svg, 'circle', { cx, cy, r: k, fill: 'none', stroke: spire, 'stroke-width': 0.7 });
+    const g = el(svg, 'g', {});
+    // le flasque : un disque moins trois fenêtres arrondies
+    let d = `M ${cx + R} ${cy} A ${R} ${R} 0 1 0 ${cx - R} ${cy} A ${R} ${R} 0 1 0 ${cx + R} ${cy} Z`;
+    for (let k = 0; k < 3; k++) {
+      const c = -Math.PI / 2 + k * 2 * Math.PI / 3, l = 0.62, l2 = 0.42;
+      d += ` M ${arc(cx, 53, c - l, c + l, 1)} L ${arc(cx, 21, c + l2, c - l2, 0)} Z`;
+    }
+    el(g, 'path', { d, fill: metal, 'fill-rule': 'evenodd', stroke: arete, 'stroke-width': 0.8 });
+    el(g, 'circle', { cx, cy, r: R - 3, fill: 'none', stroke: arete, 'stroke-width': 0.6 });
+    // un repère d'accent sur le bord, pour voir tourner
+    el(g, 'circle', { cx: cx + (R - 8) * Math.cos(Math.PI / 6 + Math.PI), cy: cy + (R - 8) * Math.sin(Math.PI / 6 + Math.PI), r: 2.6, fill: acc });
+    // le moyeu et ses trois ergots
+    el(g, 'circle', { cx, cy, r: 13, fill: moyeu, stroke: arete, 'stroke-width': 1 });
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; el(g, 'line', { x1: cx + Math.cos(a) * 5, y1: cy + Math.sin(a) * 5, x2: cx + Math.cos(a) * 10, y2: cy + Math.sin(a) * 10, stroke: metal, 'stroke-width': 2.4, 'stroke-linecap': 'round' }); }
+    el(g, 'circle', { cx, cy, r: 3, fill: metal });
+    return g;
+  };
+  const hg = bobine(cg, rg), hd = bobine(cd, rd);
+  return { hg, hd, cg, cd, cy, rg, rd, joue };
+});
+const tourne = t => {
+  for (const c of cassettes) {
+    // même vitesse de bande : la bobine la plus pleine tourne moins vite
+    const a = c.joue ? t / 1000 * 110 : 0;
+    c.hg.setAttribute('transform', `rotate(${-a * 14 / c.rg} ${c.cg} ${c.cy})`);
+    c.hd.setAttribute('transform', `rotate(${-a * 14 / c.rd} ${c.cd} ${c.cy})`);
+  }
+  requestAnimationFrame(tourne);
+};
+requestAnimationFrame(tourne);
+</script>
+</body></html>

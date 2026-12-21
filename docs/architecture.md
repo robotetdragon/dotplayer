@@ -20,7 +20,7 @@ Un seul exécutable `dotplayer.exe` (Rust, egui/eframe), plus une DLL `dotplayer
 | `src/decoder.rs` | Décodeur symphonia exposé comme source rodio |
 | `src/pipe_stream.rs` | Flux `Read + Seek` alimenté par la sortie standard de yt-dlp |
 | `src/youtube.rs` | Appels yt-dlp : recherche, playlists, ouverture du flux |
-| `src/library.rs` | Modèle `Track`, scan récursif des dossiers, tags (lofty) |
+| `src/library.rs` | Modèle `Track`, scan des dossiers envoyé dossier par dossier, tags (lofty) lus sur plusieurs fils |
 | `src/os.rs` | Registre (clic droit), paquets du menu Windows 11, IPC instance unique, SMTC |
 | `src/taskbar.rs` | Boutons de miniature, zone de notification, icône de fenêtre, coins arrondis |
 | `src/hotkeys.rs` | Raccourcis globaux (`RegisterHotKey`), saisie et libellés |
@@ -40,7 +40,7 @@ Un seul exécutable `dotplayer.exe` (Rust, egui/eframe), plus une DLL `dotplayer
 - **Thread UI** (egui) : possède l'état de la file, le `Sink` rodio, les contrôles média. Tout passe par lui ; les autres threads envoient des messages par canal puis appellent `ctx.request_repaint()`.
 - **Thread audio** (cpal, géré par rodio) : tire les échantillons du décodeur. Rien de bloquant ne doit s'y produire. Voir [Moteur audio](moteur-audio.md).
 - **Thread de chargement** (un par morceau) : ouvre le fichier ou lance yt-dlp, construit le décodeur, renvoie le résultat avec un numéro de génération. Un résultat dont la génération est périmée (l'utilisateur a déjà changé de morceau) est ignoré.
-- **Thread scanner** (unique) : traite dans l'ordre les demandes « lire / ajouter » (dossiers, fichiers, URL). L'ordre compte, voir [Intégration Windows](integration-windows.md#instance-unique).
+- **Thread scanner** (unique) : traite dans l'ordre les demandes « lire / ajouter » (dossiers, fichiers, URL). Il renvoie chaque demande en plusieurs morceaux (`JobDone` : `first`, `last`, avancement) : le premier applique le mode, les suivants s'ajoutent à la file. Les tags d'un lot sont lus sur 8 fils de courte durée (`std::thread::scope`). L'ordre compte, voir [Intégration Windows](integration-windows.md#instance-unique).
 - **Thread IPC** : écoute `127.0.0.1:47811` pour les demandes des autres instances.
 - **Threads yt-dlp** : recherche, lecture de stdout et stderr du processus de streaming.
 

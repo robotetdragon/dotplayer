@@ -1,8 +1,8 @@
-﻿# Ré-enregistre les paquets du menu Windows 11 (un par action) depuis le dossier
+﻿# Ré-enregistre le paquet du menu Windows 11 depuis le dossier
 # d'installation et affiche l'erreur détaillée en cas d'échec.
 $dest = Join-Path $env:LOCALAPPDATA 'Programs\DotPlayer'
 Get-AppxPackage 'DotPlayer.ShellExt*' | Remove-AppxPackage
-foreach ($p in 'pkg-play', 'pkg-queue') {
+foreach ($p in @('pkg-play')) {
     try {
         Add-AppxPackage -Register "$dest\$p\AppxManifest.xml" -ExternalLocation $dest -ErrorAction Stop
         Write-Host "$p : OK" -ForegroundColor Green

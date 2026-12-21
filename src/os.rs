@@ -151,20 +151,14 @@ pub fn register() -> io::Result<(String, bool)> {
     // comme le menu de Windows 11, dont la DLL ne connaît pas le réglage de l'appli
     let l = Langue::du_systeme();
     for (base, arg) in VERBS {
-        for (key, label, extra) in [
-            ("DotPlayer.Play", langue::tr_en(l, "Lire avec DotPlayer"), ""),
-            ("DotPlayer.Enqueue", langue::tr_en(l, "Ajouter à la file DotPlayer"), "--enqueue "),
-        ] {
-            if base.contains("Background") && !extra.is_empty() {
-                continue;
-            }
-            let (k, _) = hk.create_subkey(format!(r"{}\{}", base, key))?;
-            k.set_value("", &label)?;
-            k.set_value("Icon", &icon)?;
-            k.set_value("MultiSelectModel", &"Player")?;
-            let (c, _) = k.create_subkey("command")?;
-            c.set_value("", &format!("\"{}\" {}\"{}\"", exe, extra, arg))?;
-        }
+        // « Ajouter à la file » a été retiré du menu : on efface celui des versions précédentes
+        let _ = hk.delete_subkey_all(format!(r"{}\DotPlayer.Enqueue", base));
+        let (k, _) = hk.create_subkey(format!(r"{}\DotPlayer.Play", base))?;
+        k.set_value("", &langue::tr_en(l, "Lire avec DotPlayer"))?;
+        k.set_value("Icon", &icon)?;
+        k.set_value("MultiSelectModel", &"Player")?;
+        let (c, _) = k.create_subkey("command")?;
+        c.set_value("", &format!("\"{}\" \"{}\"", exe, arg))?;
     }
 
     // « Ouvrir avec » pour les fichiers audio
@@ -218,7 +212,6 @@ pub fn is_registered() -> bool {
 //   Add-AppxPackage -Register, ce qui exige le mode développeur.
 
 const CLSID_PLAY: &str = "285928b6-cc16-4015-9123-b8cf6be44d7e";
-const CLSID_ENQUEUE: &str = "c6912f7b-3407-4308-a256-2185beb4b2c1";
 
 fn powershell(cmd: &str) -> Result<String, String> {
     use std::os::windows::process::CommandExt;
@@ -235,15 +228,13 @@ fn powershell(cmd: &str) -> Result<String, String> {
     }
 }
 
-/// Windows 11 regroupe en sous-menu les commandes d'un même paquet : un paquet par
-/// action pour qu'elles apparaissent toutes deux directement dans le menu.
-const PACKAGES: &[(&str, &str, &str, &[&str])] = &[
-    ("DotPlayer.ShellExt", "pkg-play", CLSID_PLAY, &["Directory", "Directory\\Background", "*"]),
-    ("DotPlayer.ShellExt.Queue", "pkg-queue", CLSID_ENQUEUE, &["Directory", "*"]),
-];
+/// Un paquet par action : Windows 11 regroupe en sous-menu les commandes d'un même paquet.
+/// Il ne reste que « Lire avec DotPlayer », qui apparaît donc directement dans le menu.
+const PACKAGES: &[(&str, &str, &str, &[&str])] = &[("DotPlayer.ShellExt", "pkg-play", CLSID_PLAY, &["Directory", "Directory\\Background", "*"])];
 
+/// Retire aussi le paquet « Ajouter à la file » des versions précédentes.
 fn remove_packages_cmd() -> String {
-    PACKAGES.iter().map(|p| format!("Get-AppxPackage {} | Remove-AppxPackage; ", p.0)).collect()
+    ["DotPlayer.ShellExt", "DotPlayer.ShellExt.Queue"].iter().map(|n| format!("Get-AppxPackage {} | Remove-AppxPackage; ", n)).collect()
 }
 
 /// Écrit, pour chaque paquet, `<dir>/<dossier>/AppxManifest.xml` et `logo.png`

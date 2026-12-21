@@ -65,7 +65,7 @@ function Sign($file) {
 }
 Sign (Join-Path $stage 'dotplayer.exe')
 Sign (Join-Path $stage 'dotplayer_shell.dll')
-foreach ($p in 'pkg-play', 'pkg-queue') {
+foreach ($p in @('pkg-play')) {
     $out = Join-Path $stage "$p.msix"
     & $makeappx pack /o /nv /d (Join-Path $stage $p) /p $out | Out-Null
     if ($LASTEXITCODE) { throw "échec makeappx : $p" }

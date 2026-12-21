@@ -10,13 +10,12 @@ sources: [src/os.rs, src/taskbar.rs, src/icon.rs, shellext/src/lib.rs]
 
 ## Menu clic droit classique
 
-`dotplayer.exe --register` (ou SYSTÈME → INSTALLER) écrit sous `HKCU\Software\Classes` des verbes « Lire avec DotPlayer » (`"exe" "%1"`) et « Ajouter à la file DotPlayer » (`"exe" --enqueue "%1"`) :
+`dotplayer.exe --register` (ou SYSTÈME → INSTALLER) écrit sous `HKCU\Software\Classes` le verbe « Lire avec DotPlayer » (`"exe" "%1"`) :
 
-- `Directory\shell`, `Drive\shell`, `SystemFileAssociations\audio\shell` : lecture et ajout ;
-- `Directory\Background\shell` (`%V`) : lecture seule ;
+- `Directory\shell`, `Drive\shell`, `SystemFileAssociations\audio\shell` et `Directory\Background\shell` (`%V`) ;
 - `Applications\dotplayer.exe` : entrée « Ouvrir avec » avec la liste des extensions prises en charge.
 
-Pas besoin d'être administrateur. Sous Windows 11, ces verbes n'apparaissent que dans « Afficher d'autres options ».
+Pas besoin d'être administrateur. Sous Windows 11, ce verbe n'apparaissent que dans « Afficher d'autres options ».
 
 ## Menu principal de Windows 11
 
@@ -24,12 +23,12 @@ Windows 11 n'affiche dans son menu principal que les commandes fournies par un g
 
 1. **La DLL** `dotplayer_shell.dll` (crate `shellext/`, crate `windows` 0.58). Deux classes COM :
    - `285928b6-cc16-4015-9123-b8cf6be44d7e` : Lire ;
-   - `c6912f7b-3407-4308-a256-2185beb4b2c1` : Ajouter.
+   - `c6912f7b-3407-4308-a256-2185beb4b2c1` : Ajouter, gardé dans la DLL mais plus déclaré par aucun paquet.
 
    `GetState` masque l'entrée si la sélection ne contient ni dossier ni fichier audio. `Invoke` lance `dotplayer.exe` (même dossier que la DLL) **une seule fois** avec tous les chemins sélectionnés.
-2. **Deux paquets « sparse »**, `DotPlayer.ShellExt` et `DotPlayer.ShellExt.Queue`. Leurs manifestes sont générés dans `pkg-play\` et `pkg-queue\`, et leur `ExternalLocation` est le dossier d'installation. Windows regroupe en sous-menu les commandes d'un même paquet : un paquet par action donne deux entrées directes.
+2. **Un paquet « sparse »**, `DotPlayer.ShellExt`. Son manifeste est généré dans `pkg-play\`, et son `ExternalLocation` est le dossier d'installation. Windows regroupe en sous-menu les commandes d'un même paquet ; avec une seule commande, l'entrée est directe. Le paquet `DotPlayer.ShellExt.Queue` (« Ajouter à la file », retiré) est désinstallé à chaque enregistrement.
 3. **Enregistrement**, deux cas choisis par `register_modern` :
-   - **paquets signés** (`pkg-play.msix` et `pkg-queue.msix` présents à côté de l'exe, livrés par le MSI) : `Add-AppxPackage -Path <msix> -ExternalLocation <dossier>`. Le certificat `CN=DotPlayer` est approuvé par l'installateur, donc **pas de mode développeur** ;
+   - **paquets signés** (`pkg-play.msix` présent à côté de l'exe, livrés par le MSI) : `Add-AppxPackage -Path <msix> -ExternalLocation <dossier>`. Le certificat `CN=DotPlayer` est approuvé par l'installateur, donc **pas de mode développeur** ;
    - **sinon** (développement) : `Add-AppxPackage -Register <manifeste> -ExternalLocation <dossier>`, qui exige le **mode développeur**.
 
    La version des paquets suit celle de `Cargo.toml` (`0.2.0` → `0.2.0.0`) ; les anciens paquets sont retirés avant chaque enregistrement.

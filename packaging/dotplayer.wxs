@@ -57,9 +57,6 @@
       <Component>
         <File Source="$(var.Stage)\pkg-play.msix" KeyPath="yes" />
       </Component>
-      <Component>
-        <File Source="$(var.Stage)\pkg-queue.msix" KeyPath="yes" />
-      </Component>
     </ComponentGroup>
 
     <Feature Id="Main" Title="DotPlayer">

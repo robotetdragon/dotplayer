@@ -43,8 +43,7 @@ Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et l
 
 ## Registre (HKCU\Software\Classes)
 
-- `Directory\shell\DotPlayer.Play`, `…\DotPlayer.Enqueue`, de même sous `Drive\shell` et `SystemFileAssociations\audio\shell` ;
-- `Directory\Background\shell\DotPlayer.Play` ;
+- `DotPlayer.Play` sous `Directory\shell`, `Directory\Background\shell`, `Drive\shell` et `SystemFileAssociations\audio\shell` ;
 - `Applications\dotplayer.exe` : FriendlyAppName, DefaultIcon, `shell\open\command`, SupportedTypes.
 
 ## Paquets et COM
@@ -52,9 +51,8 @@ Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et l
 | Paquet | Verbe | CLSID |
 |---|---|---|
 | `DotPlayer.ShellExt` | Lire avec DotPlayer | `285928b6-cc16-4015-9123-b8cf6be44d7e` |
-| `DotPlayer.ShellExt.Queue` | Ajouter à la file DotPlayer | `c6912f7b-3407-4308-a256-2185beb4b2c1` |
 
-Éditeur des deux paquets : `CN=DotPlayer`. Signés (MSI) ou non signés en mode développeur (`install.ps1`).
+Éditeur du paquet : `CN=DotPlayer`. Signés (MSI) ou non signés en mode développeur (`install.ps1`).
 
 MSI : UpgradeCode `e93ffbc3-abb4-47ba-b488-dd30142ee89f`, installation par machine, version = celle de `Cargo.toml`.
 

@@ -27,21 +27,35 @@ Polices chargées depuis `C:\Windows\Fonts` :
 
 ## Structure de la fenêtre
 
-Fenêtre sans bordure système, 440 × 780 px par défaut, 360 × 560 au minimum. De haut en bas :
+Fenêtre sans bordure système, 440 × 780 px par défaut, 360 × 560 au minimum. On l'agrandit par la poignée en bas à droite, ou en saisissant son bord gauche ou droit. De haut en bas :
 
 1. **Barre de titre** maison : point d'accent, « DOTPLAYER », boutons réduire et fermer. On la saisit pour déplacer la fenêtre.
 2. **Écran dot-matrix** :
    - ligne d'état : PLAY/PAUSE/LOAD, position dans la file, source LOC/YT, indicateurs RND, RPT ou RP1 ;
    - titre défilant en gros points sur une grille de points éteints ;
-   - artiste et album, ou message temporaire ;
-   - visualiseur de 8 rangées, trois modes ; **un clic sur l'écran** passe au suivant (le clic est retenu 320 ms pour ne pas gêner le double-clic), et le choix est mémorisé :
+   - artiste et album, ou message temporaire ; pendant la lecture d'un dossier, « LECTURE DU DOSSIER · 14/58 » ;
+   - visualiseur de 8 rangées, quatre modes ; **un clic sur l'écran** passe au suivant (le clic est retenu 320 ms pour ne pas gêner le double-clic), et le choix est mémorisé :
      - spectre en points, sommet de chaque colonne en couleur d'accent ;
      - oscilloscope : forme d'onde en trait continu (512 derniers échantillons, calés sur un passage à zéro montant pour une courbe stable) ;
      - spectre en traits fins, avec des crêtes en couleur d'accent qui tiennent puis retombent ;
+     - **bobines** de magnétophone, en vectoriel : flasques en métal percés de trois fenêtres, la bande brune visible au travers, un repère d'accent sur le bord. La bande passe de la bobine de gauche à celle de droite au fil de la cassette en cours (la part déjà jouée de son dossier). Elles tournent en lecture, la plus pleine moins vite, et s'arrêtent en pause. Ce mode remplace la ligne artiste · album, et l'écran passe de 190 à 236 px de haut ; un message temporaire s'affiche par-dessus. Le mini-lecteur montre le spectre à la place ;
    - temps écoulé et temps restant, volume.
 3. **Barre de progression** en points ; un clic ou un glissement fait avancer dans le morceau.
 4. **Touches** : précédent, lecture/pause (couleur d'accent), suivant, aléatoire (points dispersés) et répétition (boucle ouverte, flèches aux coins ; un « 1 » au centre pour répéter le morceau) : boutons plats sans touche, icône atténuée quand le mode est coupé, LED à droite, léger fond et info-bulle au survol, et la **molette de volume**. La molette se règle en la glissant ou à la roulette ; un double-clic la remet à 80 %.
 5. **Onglets** FILE / YOUTUBE / SYSTÈME, puis la liste, et la poignée de redimensionnement en bas à droite.
+
+## La file en cassettes
+
+Dès que la file contient au moins deux dossiers, chaque dossier devient une **cassette** ([maquette](maquette-cassettes.html)) :
+
+- **repliée** : une ligne avec le nom, l'artiste, le nombre de pistes, la durée et ▶, qui la lance depuis le début ;
+- **ouverte** : une étiquette discrète (un fin trait d'accent à gauche, le nom en capitales) suivie de ses pistes, numérotées dans la cassette ;
+- la cassette en cours est ouverte d'office, les autres repliées. Un clic ouvre ou replie. Quand la lecture passe à une autre cassette, chacune reprend son état par défaut ;
+- clic droit : LIRE, AFFICHER DANS L'EXPLORATEUR, RETIRER LA CASSETTE.
+
+Le nom vient du tag album, sinon du dossier. Un dossier au nom générique (« CD1 », « Disc 2 », « Disque A »…) prend celui de son parent devant : « Live 1998 — cd1 ». Deux cassettes du même album ajoutent le nom de leur dossier. Les pistes YouTube restent de simples lignes, et une file d'un seul dossier garde la liste simple.
+
+Un gros dossier arrive par morceaux : le premier sous-dossier est lu seul et la lecture commence aussitôt, les suivants s'ajoutent par lots d'environ 64 fichiers, tags lus sur 8 fils ([Architecture](architecture.md)).
 
 Le titre passe en police normale quand moins de 60 % de ses caractères existent dans la police dot-matrix (titres non latins). Les accents sont convertis (é → E).
 

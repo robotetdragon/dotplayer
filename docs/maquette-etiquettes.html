@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>DotPlayer — la cassette ouverte, variantes</title>
+<style>
+body{font-family:Bahnschrift,"Segoe UI",sans-serif;margin:24px;background:#f6f6f4;color:#141414}
+h1{font-weight:600;letter-spacing:.04em;margin:0 0 6px} p.note{color:#666;max-width:1000px;margin:0 0 20px;line-height:1.45}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;width:400px}
+.cap{font:600 12px Consolas,monospace;letter-spacing:.12em;color:#8C8C86}
+.why{font-size:13px;color:#555;line-height:1.4;min-height:54px}
+.dev{--body:#E9E9E6;--panel:#F4F4F1;--key:#FAFAF8;--ink:#141414;--dim:#8C8C86;--line:#D2D2CD;--accent:#FF4F00;
+  background:var(--body);color:var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.mono{font-family:Consolas,monospace}
+/* lignes communes */
+.mini{display:flex;align-items:center;gap:12px;height:44px;padding:0 10px;border-radius:10px}
+.mini .a{display:flex;flex-direction:column;min-width:0}
+.mini .a b{font-weight:500;font-size:13.5px}
+.mini .a span{font:10.5px Consolas,monospace;color:var(--dim);letter-spacing:.04em}
+.mini .r{margin-left:auto;font:10.5px Consolas,monospace;color:var(--dim);display:flex;gap:10px;align-items:center}
+.pl{width:24px;height:24px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--ink)}
+.tr{display:flex;align-items:center;height:32px;padding:0 10px;border-radius:8px;font-size:13.5px;gap:12px}
+.tr .n{font:10.5px Consolas,monospace;color:var(--dim);width:22px}
+.tr .d{margin-left:auto;font:10.5px Consolas,monospace;color:var(--dim)}
+.tr.cur{background:var(--key)} .tr.cur .n{color:var(--accent);font-weight:700}
+.tr.lu{color:var(--dim)}
+
+/* A — trait d'accent (actuel) */
+.a-lab{position:relative;padding:6px 10px 6px 14px;display:flex;flex-direction:column}
+.a-lab::before{content:"";position:absolute;left:2px;top:9px;bottom:9px;width:2px;border-radius:1px;background:var(--accent)}
+.a-lab b{font:600 11.5px Consolas,monospace;letter-spacing:.12em}
+.a-lab span{font:10px Consolas,monospace;color:var(--dim);display:flex;justify-content:space-between}
+
+/* B — intertitre : une règle fine, le nom en petites capitales grises */
+.b-sep{display:flex;align-items:center;gap:10px;padding:14px 10px 4px;font:600 10px Consolas,monospace;letter-spacing:.14em;color:var(--dim)}
+.b-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.b-sep i{font-style:normal;color:var(--ink)}
+
+/* C — même ligne que repliée, un chevron et un point d'accent */
+.c-row .a b{display:flex;align-items:center;gap:8px}
+.c-row .a b::before{content:"";width:6px;height:6px;border-radius:3px;background:var(--accent)}
+.chev{font:12px Consolas,monospace;color:var(--dim);width:14px;text-align:center}
+
+/* D — arbre : pistes en retrait reliées par un fil */
+.d-tracks{margin-left:18px;border-left:1px solid var(--line);padding-left:4px}
+
+/* E — carte : toute la cassette ouverte sur un fond légèrement plus clair */
+.e-card{background:var(--panel);border-radius:12px;padding:4px 0 6px;margin:4px 0}
+.e-card .mini{height:40px}
+
+/* F — bobines miniatures devant le nom */
+.reels{display:inline-flex;gap:3px;flex:none}
+.reels i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink);box-sizing:border-box;position:relative}
+.reels i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ink)}
+.spin i{animation:t 1.6s linear infinite}@keyframes t{to{transform:rotate(360deg)}}
+.reels i::before{content:"";position:absolute;left:4px;top:0;width:1.5px;height:3px;background:var(--accent)}
+</style></head><body>
+<h1>La cassette ouverte : six variantes</h1>
+<p class="note">Même file partout : « Album One » est déjà joué, « Live 1998 — Disque 1 » est en cours sur « Second Song », deux autres cassettes attendent. Seule change la façon de montrer la cassette ouverte. Dis-moi la lettre qui te plaît, ou un mélange.</p>
+
+<div class="row">
+
+<div class="col"><div class="cap">A · TRAIT D'ACCENT (ACTUEL)</div>
+<div class="why">Un fin trait orange devant le nom. Discret, mais le nom en capitales reste différent des autres lignes.</div>
+<section class="dev">
+  <div class="mini"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+  <div class="a-lab"><b>LIVE 1998 — DISQUE 1</b><span><span>ARTISTE A</span><span>9 PISTES · 52:41</span></span></div>
+  <div class="tr lu"><span class="n">01</span>Ouverture<span class="d">04:12</span></div>
+  <div class="tr cur"><span class="n">02</span>Second Song<span class="d">04:06</span></div>
+  <div class="tr"><span class="n">03</span>Interlude<span class="d">01:58</span></div>
+  <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+</section></div>
+
+<div class="col"><div class="cap">B · INTERTITRE</div>
+<div class="why">Le nom devient un petit intertitre gris suivi d'une règle fine, comme un chapitre. Le plus effacé : seules les pistes ressortent.</div>
+<section class="dev">
+  <div class="mini"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+  <div class="b-sep"><i>LIVE 1998 — DISQUE 1</i> · 9 PISTES · 52:41</div>
+  <div class="tr lu"><span class="n">01</span>Ouverture<span class="d">04:12</span></div>
+  <div class="tr cur"><span class="n">02</span>Second Song<span class="d">04:06</span></div>
+  <div class="tr"><span class="n">03</span>Interlude<span class="d">01:58</span></div>
+  <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+</section></div>
+
+<div class="col"><div class="cap">C · MÊME LIGNE, CHEVRON</div>
+<div class="why">La cassette ouverte garde exactement la ligne des autres ; un chevron ▾ et un petit point d'accent disent qu'elle est ouverte et joue.</div>
+<section class="dev">
+  <div class="mini"><span class="chev">›</span><span class="a"><b style="display:block">Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+  <div class="mini c-row"><span class="chev">⌄</span><span class="a"><b>Live 1998 — Disque 1</b><span>ARTISTE A · 9 PISTES</span></span><span class="r">52:41</span></div>
+  <div class="tr lu"><span class="n">01</span>Ouverture<span class="d">04:12</span></div>
+  <div class="tr cur"><span class="n">02</span>Second Song<span class="d">04:06</span></div>
+  <div class="tr"><span class="n">03</span>Interlude<span class="d">01:58</span></div>
+  <div class="mini"><span class="chev">›</span><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="chev">›</span><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+</section></div>
+
+<div class="col"><div class="cap">D · ARBRE</div>
+<div class="why">Ligne normale pour la cassette, et ses pistes en retrait, reliées par un fil fin. On voit d'un coup d'œil ce qui appartient à quoi.</div>
+<section class="dev">
+  <div class="mini"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="a"><b>Live 1998 — Disque 1</b><span>ARTISTE A · 9 PISTES</span></span><span class="r">52:41</span></div>
+  <div class="d-tracks">
+    <div class="tr lu"><span class="n">01</span>Ouverture<span class="d">04:12</span></div>
+    <div class="tr cur"><span class="n">02</span>Second Song<span class="d">04:06</span></div>
+    <div class="tr"><span class="n">03</span>Interlude<span class="d">01:58</span></div>
+  </div>
+  <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+</section></div>
+
+<div class="col"><div class="cap">E · CARTE</div>
+<div class="why">La cassette ouverte, nom et pistes ensemble, posée sur un fond à peine plus clair. Aucun trait ni couleur en plus.</div>
+<section class="dev">
+  <div class="mini"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+  <div class="e-card">
+    <div class="mini"><span class="a"><b>Live 1998 — Disque 1</b><span>ARTISTE A · 9 PISTES</span></span><span class="r">52:41</span></div>
+    <div class="tr lu"><span class="n">01</span>Ouverture<span class="d">04:12</span></div>
+    <div class="tr cur" style="background:#fff"><span class="n">02</span>Second Song<span class="d">04:06</span></div>
+    <div class="tr"><span class="n">03</span>Interlude<span class="d">01:58</span></div>
+  </div>
+  <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+</section></div>
+
+<div class="col"><div class="cap">F · PETITES BOBINES</div>
+<div class="why">Ligne normale, avec deux minuscules bobines devant le nom, qui tournent en lecture : le rappel du visualiseur, à l'échelle d'une icône.</div>
+<section class="dev">
+  <div class="mini"><span class="a"><b>Album One</b><span>ARTISTE A · 12 PISTES</span></span><span class="r">48:10<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="reels spin"><i></i><i></i></span><span class="a"><b>Live 1998 — Disque 1</b><span>ARTISTE A · 9 PISTES</span></span><span class="r">52:41</span></div>
+  <div class="tr lu"><span class="n">01</span>Ouverture<span class="d">04:12</span></div>
+  <div class="tr cur"><span class="n">02</span>Second Song<span class="d">04:06</span></div>
+  <div class="tr"><span class="n">03</span>Interlude<span class="d">01:58</span></div>
+  <div class="mini"><span class="a"><b>Live 1998 — Disque 2</b><span>ARTISTE A · 11 PISTES</span></span><span class="r">61:03<span class="pl">▶</span></span></div>
+  <div class="mini"><span class="a"><b>Compilation hiver</b><span>DIVERS · 18 PISTES</span></span><span class="r">1:12:30<span class="pl">▶</span></span></div>
+</section></div>
+
+</div>
+</body></html>

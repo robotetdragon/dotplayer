@@ -2,6 +2,23 @@
 
 Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Ajouté
+- La file en cassettes : chaque dossier devient une cassette, ouverte quand elle joue, repliée sinon, avec ▶ pour la lancer et un clic droit pour la retirer.
+- Un quatrième visualiseur : deux bobines de magnétophone qui tournent, la bande passant de l'une à l'autre au fil de la cassette.
+- La fenêtre s'agrandit aussi en saisissant son bord gauche ou droit.
+
+### Modifié
+- Un gros dossier se joue tout de suite : le premier sous-dossier part seul, les autres arrivent au fur et à mesure, et l'écran indique où en est la lecture du dossier. Les tags sont lus sur plusieurs fils.
+- La file n'est plus réécrite toutes les 15 secondes, seulement quand elle change.
+
+### Corrigé
+- DotPlayer plantait à la lecture d'un fichier échantillonné sous 30 kHz (22 kHz par exemple) : le spectre débordait.
+
+### Retiré
+- « Ajouter à la file DotPlayer » du menu clic droit de l'Explorateur. Seul « Lire avec DotPlayer » reste, directement dans le menu de Windows 11. L'option `--enqueue` et Ctrl + glisser-déposer ajoutent toujours à la file.
+
 ## [0.3.1] - 2026-12-20
 
 Aucune nouveauté : cette version sert à essayer la mise à jour en un clic.

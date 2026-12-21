@@ -14,7 +14,7 @@ Documentation complète (architecture, audio, YouTube, intégration Windows, pro
 
 - **Formats** : MP3, FLAC, WAV, OGG, Opus, M4A/AAC, ALAC, AIFF, WebM…
 - **YouTube** : recherche, URL de vidéo ou de playlist ; lecture par [yt-dlp](https://github.com/yt-dlp/yt-dlp), mis à jour automatiquement chaque semaine.
-- **Clic droit dans l'Explorateur** : « Lire avec DotPlayer » et « Ajouter à la file DotPlayer » sur les dossiers et fichiers audio, dans le menu principal de Windows 11 et dans « Afficher plus d'options ».
+- **Clic droit dans l'Explorateur** : « Lire avec DotPlayer » sur les dossiers et fichiers audio, dans le menu principal de Windows 11 et dans « Afficher plus d'options ».
 - **Windows** : touches média et panneau média (SMTC), boutons sous la miniature de la barre des tâches, icône dans la zone de notification, raccourcis globaux configurables.
 - **Langues** : français, anglais, espagnol et allemand. DotPlayer suit la langue de Windows, et l'onglet SYSTÈME permet d'en changer.
 - **Mise à jour en un clic** : une nouvelle version s'annonce en haut de la fenêtre, et son installateur n'est lancé que si sa signature est la bonne.

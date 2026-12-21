@@ -121,3 +121,17 @@ Chaque entrée donne le symptôme, la cause, la correction et la façon dont ell
 **Solution** : le clic simple est mis en attente 320 ms (`viz_click`) et annulé si un double-clic arrive.
 
 Related: [Moteur audio](moteur-audio.md), [YouTube](youtube.md), [Intégration Windows](integration-windows.md), [Compilation et installation](compilation-et-installation.md)
+
+## Plantage sur un fichier à 22 kHz
+
+- **Symptôme** : DotPlayer se ferme dès le début d'un morceau échantillonné à 22 050 Hz (code de sortie 101).
+- **Cause** : le spectre répartit 24 bandes de 45 Hz à 15 kHz sur une FFT de 1024 points. Sous 30 kHz, les bandes du haut tombent au-delà de la moitié de la FFT, et l'indice de début dépassait celui de fin.
+- **Correction** : l'indice de début est calé entre 1 et la dernière case utile (`Spectrum::update`).
+- **Vérifié** : dossiers de WAV mono à 22 050 Hz joués dans la vraie fenêtre (`DOTPLAYER_ESSAI`).
+
+## Un gros dossier met longtemps à démarrer
+
+- **Symptôme** : avec beaucoup de sous-dossiers, rien ne joue ni ne s'affiche pendant de longues secondes.
+- **Cause** : tout l'arbre était parcouru et chaque tag lu, sur un seul fil, avant d'envoyer la file.
+- **Correction** : `library::scan_par_dossiers` liste d'abord les fichiers, envoie le premier dossier seul puis des lots d'environ 64 fichiers, tags lus sur 8 fils. Le premier morceau reçu applique le mode (remplacer ou ajouter), les suivants s'ajoutent sans toucher à la lecture.
+- **Vérifié** : test `scan_envoie_dossier_par_dossier`, et essai dans la fenêtre.

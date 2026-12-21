@@ -74,35 +74,83 @@ fn read_track(path: &Path) -> (Track, (u32, u32)) {
     (t, order)
 }
 
-/// Dossier → pistes (récursif), triées par dossier puis disque/piste/nom.
-/// Un fichier seul est aussi accepté.
-pub fn scan(paths: &[PathBuf]) -> Vec<Track> {
-    let mut out = Vec::new();
-    for root in paths {
-        if root.is_file() {
-            if is_audio(root) {
-                out.push(read_track(root).0);
-            }
-            continue;
+/// Nombre de fils qui lisent les tags en même temps.
+const LECTEURS: usize = 8;
+/// Fichiers lus avant d'envoyer un lot, une fois le premier dossier envoyé.
+const LOT: usize = 64;
+
+/// Comme `scan`, mais envoie les pistes au fur et à mesure, un ou plusieurs dossiers
+/// entiers à la fois, dans l'ordre : `envoie(pistes, dossiers faits, dossiers en tout)`.
+/// Le premier dossier part seul, pour que la lecture commence au plus vite.
+/// Les tags sont lus sur plusieurs fils.
+pub fn scan_par_dossiers(root: &Path, mut envoie: impl FnMut(Vec<Track>, usize, usize)) {
+    if root.is_file() {
+        if is_audio(root) {
+            envoie(vec![read_track(root).0], 1, 1);
         }
-        let mut items: Vec<(PathBuf, Track, (u32, u32))> = walkdir::WalkDir::new(root)
-            .follow_links(true)
-            .into_iter()
-            .filter_map(|e| e.ok())
-            .filter(|e| e.file_type().is_file() && is_audio(e.path()))
-            .map(|e| {
-                let (t, o) = read_track(e.path());
-                (e.path().parent().map(|p| p.to_path_buf()).unwrap_or_default(), t, o)
-            })
+        return;
+    }
+    // d'abord la liste des fichiers, rapide : on sait combien de dossiers il y aura
+    let mut dossiers: std::collections::BTreeMap<PathBuf, Vec<PathBuf>> = Default::default();
+    for e in walkdir::WalkDir::new(root).follow_links(true).into_iter().filter_map(|e| e.ok()) {
+        if e.file_type().is_file() && is_audio(e.path()) {
+            let parent = e.path().parent().map(|p| p.to_path_buf()).unwrap_or_default();
+            dossiers.entry(parent).or_default().push(e.into_path());
+        }
+    }
+    let total = dossiers.len();
+    let mut faits = 0;
+    let mut lot: Vec<Vec<PathBuf>> = Vec::new();
+    let mut n = 0;
+    for (_, fichiers) in dossiers {
+        n += fichiers.len();
+        lot.push(fichiers);
+        if faits == 0 || n >= LOT {
+            faits += lot.len();
+            envoie(lit_dossiers(std::mem::take(&mut lot)), faits, total);
+            n = 0;
+        }
+    }
+    if !lot.is_empty() {
+        faits += lot.len();
+        envoie(lit_dossiers(lot), faits, total);
+    }
+}
+
+/// Lit les tags de plusieurs dossiers en parallèle ; chaque dossier est trié par disque, piste, nom.
+fn lit_dossiers(dossiers: Vec<Vec<PathBuf>>) -> Vec<Track> {
+    let fichiers: Vec<&PathBuf> = dossiers.iter().flatten().collect();
+    let mut lus: Vec<Option<(Track, (u32, u32))>> = (0..fichiers.len()).map(|_| None).collect();
+    let part = fichiers.len().div_ceil(LECTEURS).max(1);
+    std::thread::scope(|s| {
+        for (morceau, sortie) in fichiers.chunks(part).zip(lus.chunks_mut(part)) {
+            s.spawn(move || {
+                for (f, o) in morceau.iter().zip(sortie.iter_mut()) {
+                    *o = Some(read_track(f));
+                }
+            });
+        }
+    });
+    let mut lus = lus.into_iter().flatten();
+    let mut out = Vec::with_capacity(fichiers.len());
+    for d in &dossiers {
+        let mut items: Vec<(Track, (u32, u32), std::ffi::OsString)> = d
+            .iter()
+            .zip(lus.by_ref())
+            .map(|(p, (t, o))| (t, o, p.file_name().map(|s| s.to_ascii_lowercase()).unwrap_or_default()))
             .collect();
-        items.sort_by(|a, b| {
-            let fa = match &a.1.source { Source::Local(p) => p.file_name().map(|s| s.to_ascii_lowercase()), _ => None };
-            let fb = match &b.1.source { Source::Local(p) => p.file_name().map(|s| s.to_ascii_lowercase()), _ => None };
-            a.0.cmp(&b.0).then(a.2.cmp(&b.2)).then(fa.cmp(&fb))
-        });
-        out.extend(items.into_iter().map(|(_, t, _)| t));
+        items.sort_by(|a, b| a.1.cmp(&b.1).then(a.2.cmp(&b.2)));
+        out.extend(items.into_iter().map(|(t, _, _)| t));
     }
     out
+}
+
+/// Dossier d'une piste locale : ce qui fait une cassette.
+pub fn dossier(t: &Track) -> Option<&Path> {
+    match &t.source {
+        Source::Local(p) => p.parent(),
+        Source::YouTube(_) => None,
+    }
 }
 
 pub fn fmt_dur(d: Option<Duration>) -> String {
@@ -116,5 +164,34 @@ pub fn fmt_dur(d: Option<Duration>) -> String {
             }
         }
         None => "--:--".into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fichier(dir: &Path, nom: &str) {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join(nom), b"pas un vrai mp3").unwrap();
+    }
+
+    #[test]
+    fn scan_envoie_dossier_par_dossier() {
+        let base = std::env::temp_dir().join(format!("dotplayer-scan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        fichier(&base.join("b"), "2.mp3");
+        fichier(&base.join("b"), "1.mp3");
+        fichier(&base.join("a"), "x.flac");
+        fichier(&base.join("a/sous"), "y.ogg");
+        fichier(&base.join("a"), "note.txt");
+        let mut envois = Vec::new();
+        scan_par_dossiers(&base, |t, faits, total| envois.push((t.iter().map(|t| t.title.clone()).collect::<Vec<_>>(), faits, total)));
+        // le premier dossier part seul, puis le reste ; ordre des dossiers, puis des noms
+        assert_eq!(envois[0], (vec!["x".to_string()], 1, 3));
+        assert_eq!(envois.last().unwrap().1, 3);
+        let tout: Vec<String> = envois.into_iter().flat_map(|e| e.0).collect();
+        assert_eq!(tout, ["x", "y", "1", "2"]);
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
