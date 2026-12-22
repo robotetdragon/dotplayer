@@ -71,8 +71,7 @@ Le dépôt public est [github.com/robotetdragon/dotplayer](https://github.com/ro
 1. augmenter `version` dans `Cargo.toml` (elle donne aussi celle du MSI et des paquets) ;
 2. ajouter une section au [CHANGELOG](../CHANGELOG.md) ;
 3. `packaging\build-msi.ps1`, puis commit et push ;
-4. `gh release create v<version> dist\DotPlayer-<version>.msi --title "DotPlayer <version>" --notes-file <notes>` : le MSI devient téléchargeable depuis la page Releases ;
-5. mettre à jour dans le README les deux liens directs vers le MSI (`releases/download/v<version>/DotPlayer-<version>.msi`).
+4. `gh release create v<version> dist\DotPlayer-<version>.msi --title "DotPlayer <version>" --notes-file <notes>` : le MSI devient téléchargeable depuis la page Releases. Le lien du README mène toujours à la dernière version.
 
 Le dossier est sur un disque exFAT : git demande `safe.directory` pour ce chemin (`git config --global --add safe.directory D:/Nextcloud/play/dotplayer`).
 

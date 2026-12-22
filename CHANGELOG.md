@@ -2,7 +2,7 @@
 
 Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [0.4.0] - 2026-12-22
 
 ### Ajouté
 - « Quitter DotPlayer » au clic droit de l'icône dans la barre des tâches, pour fermer vraiment l'appli. « Fermer la fenêtre » la range toujours dans la zone de notification. L'option `--quit` fait la même chose.
