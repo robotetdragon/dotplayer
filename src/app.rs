@@ -1,9 +1,16 @@
 //! Interface : un « appareil » avec écran dot-matrix, touches, molette de volume.
 
+mod bobines;
+mod icones;
+mod visu;
+
+use self::icones::*;
+use self::visu::Spectrum;
 use crate::dotmatrix as dm;
 use crate::f;
 use crate::langue::{self, tr, Langue};
 use crate::maj;
+use crate::liste::{self, Cassette, Liste};
 use crate::library::{self, fmt_dur, Source, Track};
 use crate::os::{self, MediaControlEvent, Mode, Request};
 use crate::player::{Event, Player, State};
@@ -12,7 +19,6 @@ use crate::taskbar::{Thumb, ThumbCmd};
 use crate::youtube;
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Align2, Color32, Context, FontId, Painter, Rect, Response, Sense, Shape, Stroke, Ui, ViewportCommand};
-use rustfft::num_complex::Complex;
 use serde::{Deserialize, Serialize};
 use std::net::TcpListener;
 use std::path::PathBuf;
@@ -21,7 +27,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const ROW_H: f32 = 42.0;
-const NB: usize = 24;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Ligne {
+    Cassette(usize),
+    Piste(usize),
+}
 
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
 enum Repeat {
@@ -186,83 +197,9 @@ fn spawn_scanner(ctx: Context) -> (Sender<Job>, Receiver<JobDone>) {
     (jtx, drx)
 }
 
-struct Spectrum {
-    fft: Arc<dyn rustfft::Fft<f32>>,
-    buf: Vec<Complex<f32>>,
-    snap: Vec<f32>,
-    bands: [f32; NB],
-    /// crêtes du spectre en traits (tiennent puis retombent)
-    peaks: [f32; NB],
-    /// forme d'onde affichée par l'oscilloscope, calée sur un passage à zéro montant
-    wave: Vec<f32>,
-    last: Instant,
-}
-
-impl Spectrum {
-    fn new() -> Self {
-        let fft = rustfft::FftPlanner::new().plan_fft_forward(1024);
-        Self { fft, buf: vec![Complex::default(); 1024], snap: Vec::new(), bands: [0.0; NB], peaks: [0.0; NB], wave: vec![0.0; WAVE_LEN], last: Instant::now() }
-    }
-
-    fn update(&mut self, viz: &crate::player::Viz, active: bool) {
-        let dt = self.last.elapsed().as_secs_f32().min(0.1);
-        self.last = Instant::now();
-        if !active {
-            for b in &mut self.bands {
-                *b = (*b - dt * 2.5).max(0.0);
-            }
-            for p in &mut self.peaks {
-                *p = (*p - dt * 0.8).max(0.0);
-            }
-            let k = (1.0 - dt * 6.0).max(0.0);
-            self.wave.iter_mut().for_each(|w| *w *= k);
-            return;
-        }
-        viz.snapshot(&mut self.snap);
-        let n = 1024;
-        let s = &self.snap[self.snap.len() - n..];
-        for i in 0..n {
-            let w = 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / (n - 1) as f32).cos();
-            self.buf[i] = Complex::new(s[i] * w, 0.0);
-        }
-        self.fft.process(&mut self.buf);
-        let sr = viz.sample_rate.load(std::sync::atomic::Ordering::Relaxed).max(8000) as f32;
-        let bin_hz = sr / n as f32;
-        let (lo, hi) = (45.0f32, 15000.0f32);
-        for b in 0..NB {
-            let f0 = lo * (hi / lo).powf(b as f32 / NB as f32);
-            let f1 = lo * (hi / lo).powf((b + 1) as f32 / NB as f32);
-            // fichier à basse fréquence d'échantillonnage (22 kHz…) : les bandes du haut sont au-delà
-            // de la moitié de la FFT, on les cale sur la dernière case au lieu de déborder
-            let i0 = ((f0 / bin_hz) as usize).clamp(1, n / 2 - 1);
-            let i1 = ((f1 / bin_hz) as usize).max(i0 + 1).min(n / 2);
-            let mag = self.buf[i0..i1].iter().map(|c| c.norm()).fold(0.0f32, f32::max) * 4.0 / n as f32;
-            let db = 20.0 * (mag + 1e-9).log10() + b as f32 * 0.6;
-            let target = ((db + 58.0) / 52.0).clamp(0.0, 1.0);
-            let cur = &mut self.bands[b];
-            *cur = if target > *cur { *cur * 0.35 + target * 0.65 } else { (*cur - dt * 1.6).max(target) };
-            let pk = &mut self.peaks[b];
-            *pk = if *cur >= *pk { *cur } else { (*pk - dt * 0.45).max(*cur) };
-        }
-        // oscilloscope : les WAVE_LEN derniers échantillons après un passage à zéro
-        // montant, cherché dans la fenêtre précédente pour que la courbe reste stable
-        let len = self.snap.len();
-        let search = len.saturating_sub(2 * WAVE_LEN);
-        let mut start = len - WAVE_LEN;
-        for i in (search + 1..len - WAVE_LEN).rev() {
-            if self.snap[i - 1] < 0.0 && self.snap[i] >= 0.0 {
-                start = i;
-                break;
-            }
-        }
-        self.wave.clear();
-        self.wave.extend_from_slice(&self.snap[start..start + WAVE_LEN]);
-    }
-}
-
 pub struct App {
     player: Player,
-    queue: Vec<Track>,
+    queue: Liste,
     current: Option<usize>,
     history: Vec<usize>,
     shuffle: bool,
@@ -303,8 +240,6 @@ pub struct App {
     /// angle des deux bobines (degrés) et dernière image, pour le visualiseur à bobines
     bobines: [f32; 2],
     bobines_t: Instant,
-    /// empreinte de la file à la dernière sauvegarde
-    file_ecrite: u64,
     ipc: Receiver<Request>,
     last_play_req: Option<Instant>,
 
@@ -348,151 +283,6 @@ pub struct App {
     viz_click: Option<Instant>,
 }
 
-/// Une cassette : les pistes d'un même dossier qui se suivent dans la file.
-/// Les pistes YouTube forment des cassettes sans dossier, montrées comme de simples pistes.
-#[derive(Debug, PartialEq)]
-struct Cassette {
-    debut: usize,
-    fin: usize,
-    dossier: Option<PathBuf>,
-    titre: String,
-    artiste: String,
-    duree: Duration,
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Ligne {
-    Cassette(usize),
-    Piste(usize),
-}
-
-/// Nom d'une cassette sans tag d'album : celui du dossier, précédé du dossier parent
-/// quand il ne dit rien seul (« CD1 », « Disc 2 », « Disque 1 »…).
-fn nom_de_dossier(d: &std::path::Path) -> String {
-    let nom = d.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let bas = nom.to_lowercase();
-    let generique = ["cd", "disc", "disk", "disque", "dvd", "vol", "volume", "face", "side"].iter().any(|m| {
-        bas.strip_prefix(m).is_some_and(|r| {
-            let r = r.trim_start_matches([' ', '.', '_', '-']);
-            !r.is_empty() && r.chars().all(|c| c.is_ascii_alphanumeric()) && r.len() <= 2
-        })
-    });
-    match d.parent().and_then(|p| p.file_name()) {
-        Some(p) if generique => format!("{} — {}", p.to_string_lossy(), nom),
-        _ => nom,
-    }
-}
-
-fn cassettes(queue: &[Track]) -> Vec<Cassette> {
-    let mut out: Vec<Cassette> = Vec::new();
-    for (i, t) in queue.iter().enumerate() {
-        let d = library::dossier(t);
-        match out.last_mut() {
-            Some(c) if c.dossier.as_deref() == d => {
-                c.fin = i + 1;
-                c.duree += t.duration.unwrap_or_default();
-            }
-            _ => {
-                let nom = d.map(nom_de_dossier).unwrap_or_else(|| "YOUTUBE".into());
-                // sans tag, l'artiste est déjà le nom du dossier : inutile de le répéter
-                let sans_tag = d.and_then(|d| d.file_name()).is_some_and(|n| n.to_string_lossy() == t.artist);
-                out.push(Cassette {
-                    debut: i,
-                    fin: i + 1,
-                    dossier: d.map(|d| d.to_path_buf()),
-                    titre: if t.album.is_empty() { nom } else { t.album.clone() },
-                    artiste: if sans_tag { String::new() } else { t.artist.clone() },
-                    duree: t.duration.unwrap_or_default(),
-                });
-            }
-        }
-    }
-    // deux cassettes du même album (disque 1, disque 2…) : on ajoute le nom du dossier
-    let titres: Vec<String> = out.iter().map(|c| c.titre.clone()).collect();
-    for c in out.iter_mut() {
-        if titres.iter().filter(|t| **t == c.titre).count() > 1 {
-            if let Some(n) = c.dossier.as_deref().and_then(|d| d.file_name()) {
-                let n = n.to_string_lossy();
-                if n != c.titre {
-                    c.titre = format!("{} — {}", c.titre, n);
-                }
-            }
-        }
-    }
-    out
-}
-
-/// Rayon de la bande sur chaque bobine (grille de 360 × 132) selon la part de la cassette jouée.
-fn rayons_bande(avance: f32) -> [f32; 2] {
-    [24.0 + 33.0 * (1.0 - avance), 24.0 + 33.0 * avance]
-}
-
-/// Deux bobines de magnétophone : flasque en métal ajouré de trois fenêtres, la bande se voit au travers.
-/// Elles tournent en lecture (angles en degrés), la plus pleine moins vite, comme à vitesse de bande constante.
-fn dessine_bobines(p: &Painter, area: Rect, pal: &Pal, angles: [f32; 2], packs: [f32; 2]) {
-    // dessin fait sur une grille de 360 × 132, mis à l'échelle de la zone
-    let k = (area.height() / 132.0).min(area.width() / 360.0);
-    let rgb = |c: u32| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8);
-    let metal = rgb(if pal.dark { 0xD9D9D4 } else { 0xE4E4DF });
-    let arete = rgb(if pal.dark { 0x9A9A94 } else { 0xA8A8A2 });
-    let (bande, spire, moyeu) = (rgb(0x3B2E26), rgb(0x4C3B30), rgb(0x202020));
-    let ecart = 88.0 * k;
-    for (n, cx) in [area.center().x - ecart, area.center().x + ecart].into_iter().enumerate() {
-        let c = pos2(cx, area.center().y);
-        let at = |r: f32, a: f32| c + vec2(a.cos(), a.sin()) * r * k;
-        let phi = angles[n].to_radians();
-        let r_bande = packs[n];
-        p.circle_filled(c, 61.0 * k, metal);
-        p.circle_stroke(c, 61.0 * k, Stroke::new(0.8, arete));
-        p.circle_stroke(c, 58.0 * k, Stroke::new(0.6, arete));
-        // trois fenêtres : plus larges au bord qu'au moyeu
-        let demi = |r: f32| 0.42 + 0.20 * (r - 21.0) / 32.0;
-        for f in 0..3 {
-            let centre = phi - std::f32::consts::FRAC_PI_2 + f as f32 * std::f32::consts::TAU / 3.0;
-            let bande_entre = |r0: f32, r1: f32, col: Color32| {
-                if r1 <= r0 {
-                    return;
-                }
-                let mut m = egui::Mesh::default();
-                let seg = 14;
-                for i in 0..=seg {
-                    let t = i as f32 / seg as f32 * 2.0 - 1.0;
-                    m.colored_vertex(at(r0, centre + t * demi(r0)), col);
-                    m.colored_vertex(at(r1, centre + t * demi(r1)), col);
-                }
-                for i in 0..seg as u32 {
-                    let b = i * 2;
-                    m.add_triangle(b, b + 1, b + 3);
-                    m.add_triangle(b, b + 3, b + 2);
-                }
-                p.add(Shape::mesh(m));
-            };
-            bande_entre(21.0, r_bande.min(53.0), bande);
-            bande_entre(r_bande.max(21.0), 53.0, pal.disp_bg);
-            let mut r = 30.0;
-            while r < r_bande.min(53.0) {
-                let pts: Vec<egui::Pos2> = (0..=10).map(|i| at(r, centre + (i as f32 / 5.0 - 1.0) * demi(r))).collect();
-                p.add(Shape::line(pts, Stroke::new(0.7, spire)));
-                r += 6.0;
-            }
-            let mut bord: Vec<egui::Pos2> = (0..=12).map(|i| at(53.0, centre + (i as f32 / 6.0 - 1.0) * demi(53.0))).collect();
-            bord.extend((0..=12).rev().map(|i| at(21.0, centre + (i as f32 / 6.0 - 1.0) * demi(21.0))));
-            p.add(Shape::closed_line(bord, Stroke::new(0.8, arete)));
-        }
-        // un repère d'accent sur le bord, pour voir tourner
-        p.circle_filled(at(53.0, phi + std::f32::consts::PI * 7.0 / 6.0), 2.6 * k, pal.accent);
-        // le moyeu et ses trois ergots
-        p.circle_filled(c, 13.0 * k, moyeu);
-        p.circle_stroke(c, 13.0 * k, Stroke::new(1.0, arete));
-        for e in 0..3 {
-            let a = phi + e as f32 * std::f32::consts::TAU / 3.0;
-            p.line_segment([at(5.0, a), at(10.0, a)], Stroke::new(2.4 * k, metal));
-        }
-        p.circle_filled(c, 3.0 * k, metal);
-    }
-}
-
-
 /// Fenêtre sans bordure système : saisir son bord gauche ou droit la redimensionne,
 /// comme la poignée du coin en bas à droite.
 fn bords(ctx: &Context) {
@@ -518,19 +308,28 @@ fn bords(ctx: &Context) {
 /// Clé de la file dans la sauvegarde, à part du reste de l'état.
 const FILE: &str = "file";
 
-/// Empreinte de la file : change dès qu'une piste est ajoutée, retirée, déplacée ou complétée.
-fn empreinte(queue: &[Track]) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    for t in queue {
-        match &t.source {
-            Source::Local(p) => p.hash(&mut h),
-            Source::YouTube(id) => id.hash(&mut h),
+/// Rend leur arrondi aux coins du bas de l'écran quand un dessin les a recouverts, puis repasse le cadre.
+fn coins_du_bas(p: &Painter, rect: Rect, pal: &Pal) {
+    let r = if pal.dark { 18.0 } else { 14.0 };
+    for (coin, sens) in [(rect.left_bottom(), 1.0), (rect.right_bottom(), -1.0)] {
+        let centre = coin + vec2(sens * r, -r);
+        let mut m = egui::Mesh::default();
+        m.colored_vertex(coin, pal.body);
+        for i in 0..=12u32 {
+            let a = i as f32 / 12.0 * std::f32::consts::FRAC_PI_2;
+            m.colored_vertex(centre + vec2(-sens * a.cos(), a.sin()) * r, pal.body);
+            if i > 0 {
+                m.add_triangle(0, i, i + 1);
+            }
         }
-        (&t.title, &t.artist, &t.album, t.duration).hash(&mut h);
+        p.add(Shape::mesh(m));
     }
-    queue.len().hash(&mut h);
-    h.finish()
+    if pal.dark {
+        p.rect_stroke(rect, r, Stroke::new(1.0, pal.line));
+    } else {
+        // egui trace ce trait à l'extérieur du rectangle
+        p.rect_stroke(rect, r, Stroke::new(3.0, pal.key_shadow));
+    }
 }
 
 fn elided(p: &Painter, text: &str, font: FontId, color: Color32, max_w: f32) -> Arc<egui::Galley> {
@@ -582,7 +381,7 @@ impl App {
         let (maj_tx, maj_rx) = channel();
         let mut app = Self {
             player: Player::new(ctx.clone()),
-            queue: Vec::new(),
+            queue: Liste::default(),
             current: None,
             history: Vec::new(),
             shuffle: false,
@@ -613,7 +412,6 @@ impl App {
             cassette_courante: None,
             bobines: [0.0, 0.0],
             bobines_t: Instant::now(),
-            file_ecrite: 0,
             ipc,
             last_play_req: None,
             yt_query: String::new(),
@@ -650,8 +448,9 @@ impl App {
             viz_click: None,
         };
         if let Some(s) = saved {
-            app.queue = file.unwrap_or(s.queue);
-            app.file_ecrite = empreinte(&app.queue);
+            // une file venue d'une ancienne sauvegarde est à réécrire sous sa propre clé
+            let ecrite = file.is_some();
+            app.queue = Liste::new(file.unwrap_or(s.queue), ecrite);
             app.current = s.current.filter(|&c| c < app.queue.len());
             app.player.set_volume(s.volume);
             app.dark = s.dark;
@@ -678,6 +477,7 @@ impl App {
             app.langue = s.langue;
             langue::choisit(app.langue);
         }
+        crate::taskbar::menu_de_la_barre();
         theme::apply(&ctx, &app.pal());
         // mise à jour automatique de yt-dlp une fois par semaine
         if unix_now().saturating_sub(app.ytdlp_checked) > 7 * 24 * 3600 {
@@ -727,7 +527,7 @@ impl App {
         self.in_tray = Some(Instant::now());
     }
 
-/// Mini-lecteur : petite fenêtre toujours au premier plan (écran + trois touches).
+    /// Mini-lecteur : petite fenêtre toujours au premier plan (écran + trois touches).
     fn set_mini(&mut self, on: bool, ctx: &Context) {
         if on == self.mini {
             return;
@@ -779,20 +579,19 @@ impl App {
                     ui.painter().circle_filled(grip.center() + vec2((i as f32 - 1.0) * 6.0, (j as f32 - 0.5) * 6.0), 1.3, pal.dim);
                 }
             }
-            let small = |ui: &mut Ui, id: &str, tip: &str, draw: &dyn Fn(&Painter, egui::Pos2, Color32)| {
+            let small = |ui: &mut Ui, tip: &str, draw: &dyn Fn(&Painter, egui::Pos2, Color32)| {
                 let (r, b) = ui.allocate_exact_size(vec2(20.0, 40.0), Sense::click());
                 let c = r.center();
                 ui.painter().circle_filled(c, 9.0, if b.hovered() { pal.accent } else { pal.key_down });
                 draw(ui.painter(), c, if b.hovered() { pal.on_accent } else { pal.ink });
-                let _ = id;
                 b.on_hover_text(tip).clicked()
             };
-            if small(ui, "full", tr("lecteur complet"), &|p, c, col| {
+            if small(ui, tr("lecteur complet"), &|p, c, col| {
                 p.rect_stroke(Rect::from_center_size(c, vec2(8.0, 8.0)), 1.0, Stroke::new(1.3, col));
             }) {
                 acts.push(Act::Mini);
             }
-            if small(ui, "close", tr("fermer"), &|p, c, col| {
+            if small(ui, tr("fermer"), &|p, c, col| {
                 p.line_segment([c + vec2(-3.0, -3.0), c + vec2(3.0, 3.0)], Stroke::new(1.5, col));
                 p.line_segment([c + vec2(-3.0, 3.0), c + vec2(3.0, -3.0)], Stroke::new(1.5, col));
             }) {
@@ -908,6 +707,25 @@ impl App {
         });
     }
 
+    /// Fenêtre réduite, ou cachée dans la zone de notification ?
+    fn hors_de_vue(&self, ctx: &Context) -> bool {
+        self.in_tray.is_some() || ctx.input(|i| i.viewport().minimized).unwrap_or(false)
+    }
+
+    /// Ferme pour de bon, sans passer par la zone de notification.
+    fn quitte(&mut self, ctx: &Context) {
+        self.quitting = true;
+        ctx.send_viewport_cmd(ViewportCommand::Close);
+    }
+
+    fn bascule_fenetre(&mut self, ctx: &Context) {
+        if self.hors_de_vue(ctx) {
+            self.show_window(ctx)
+        } else {
+            self.hide_to_tray(ctx)
+        }
+    }
+
     fn show_window(&mut self, ctx: &Context) {
         if let Some(t) = &mut self.thumb {
             t.set_taskbar_button(true);
@@ -942,15 +760,11 @@ impl App {
         }
         let next = if self.shuffle && n > 1 {
             if dir < 0 {
-                self.history.pop().unwrap_or(0)
+                // rien avant : on reprend la piste en cours au début
+                self.history.pop().or(self.current).unwrap_or(0)
             } else {
-                if let Some(c) = self.current {
-                    self.history.push(c);
-                }
-                let mut r = (self.rand() % n as u64) as usize;
-                if Some(r) == self.current {
-                    r = (r + 1) % n;
-                }
+                let r = self.au_hasard();
+                self.history.extend(self.current);
                 r
             }
         } else {
@@ -966,6 +780,54 @@ impl App {
             }
         };
         self.play_index(next, ctx);
+    }
+
+    /// Suit les pistes quand la file change : `rang` donne le nouveau rang d'une piste,
+    /// ou rien si elle est partie. La lecture s'arrête si c'était celle en cours.
+    fn renumerote(&mut self, rang: impl Fn(usize) -> Option<usize>) {
+        self.history = self.history.iter().filter_map(|&i| rang(i)).collect();
+        if let Some(c) = self.current {
+            self.current = rang(c);
+            if self.current.is_none() {
+                self.player.stop();
+            }
+        }
+    }
+
+    /// Retire les pistes `a..b`.
+    fn retire(&mut self, a: usize, b: usize) {
+        let b = b.min(self.queue.len());
+        if a < b {
+            self.queue.modifie().drain(a..b);
+            self.renumerote(|i| match i {
+                i if i < a => Some(i),
+                i if i < b => None,
+                i => Some(i - (b - a)),
+            });
+        }
+    }
+
+    /// Déplace la piste de rang `de` pour qu'elle se retrouve au rang `a`.
+    fn deplace(&mut self, de: usize, a: usize) {
+        if de != a {
+            let pistes = self.queue.modifie();
+            let t = pistes.remove(de);
+            pistes.insert(a, t);
+            self.renumerote(|i| Some(liste::rang_apres_deplacement(i, de, a)));
+        }
+    }
+
+    /// Aléatoire : une piste pas encore entendue ; quand toutes l'ont été, on recommence.
+    fn au_hasard(&mut self) -> usize {
+        let n = self.queue.len();
+        let mut libre = vec![true; n];
+        self.history.iter().chain(&self.current).filter(|&&i| i < n).for_each(|&i| libre[i] = false);
+        let mut choix: Vec<usize> = (0..n).filter(|&i| libre[i]).collect();
+        if choix.is_empty() {
+            self.history.clear();
+            choix = (0..n).filter(|&i| Some(i) != self.current).collect();
+        }
+        choix[(self.rand() % choix.len() as u64) as usize]
     }
 
     fn toggle(&mut self, ctx: &Context) {
@@ -1022,7 +884,7 @@ impl App {
             match d.mode {
                 Mode::Play => {
                     self.player.stop();
-                    self.queue = d.tracks;
+                    self.queue = Liste::new(d.tracks, false);
                     self.history.clear();
                     self.current = None;
                     self.ouvertes.clear();
@@ -1032,9 +894,9 @@ impl App {
                         self.play_index(0, ctx);
                     }
                 }
-                Mode::Enqueue | Mode::Focus => {
+                Mode::Enqueue | Mode::Focus | Mode::Quit => {
                     let start = self.queue.len();
-                    self.queue.extend(d.tracks);
+                    self.queue.modifie().extend(d.tracks);
                     if self.player.state == State::Stopped {
                         self.play_index(start, ctx);
                     }
@@ -1042,7 +904,7 @@ impl App {
             }
         } else {
             // la suite d'un dossier en cours de lecture : on ajoute sans toucher à la lecture
-            self.queue.extend(d.tracks);
+            self.queue.modifie().extend(d.tracks);
         }
         self.job_tracks += n;
         if d.last {
@@ -1067,6 +929,10 @@ impl App {
 
     fn handle_events(&mut self, ctx: &Context) {
         while let Ok(mut r) = self.ipc.try_recv() {
+            if r.mode == Mode::Quit {
+                self.quitte(ctx);
+                continue;
+            }
             self.show_window(ctx);
             if r.mode == Mode::Play {
                 // Explorateur : une sélection multiple lance un process par élément.
@@ -1109,27 +975,10 @@ impl App {
                     3 => self.player.set_volume(self.player.volume + 0.05),
                     4 => self.player.set_volume(self.player.volume - 0.05),
                     5 => self.set_mini(!self.mini, ctx),
-                    _ => {
-                        let minimized = ctx.input(|i| i.viewport().minimized).unwrap_or(false);
-                        if self.in_tray.is_some() || minimized {
-                            self.show_window(ctx)
-                        } else {
-                            self.hide_to_tray(ctx)
-                        }
-                    }
+                    _ => self.bascule_fenetre(ctx),
                 },
-                ThumbCmd::ToggleWindow => {
-                    let minimized = ctx.input(|i| i.viewport().minimized).unwrap_or(false);
-                    if self.in_tray.is_some() || minimized {
-                        self.show_window(ctx)
-                    } else {
-                        self.hide_to_tray(ctx)
-                    }
-                }
-                ThumbCmd::Quit => {
-                    self.quitting = true;
-                    ctx.send_viewport_cmd(ViewportCommand::Close);
-                }
+                ThumbCmd::ToggleWindow => self.bascule_fenetre(ctx),
+                ThumbCmd::Quit => self.quitte(ctx),
             }
         }
         while let Ok(e) = self.media_rx.try_recv() {
@@ -1164,8 +1013,8 @@ impl App {
                     m.metadata(&t.title, &t.artist, &t.album, self.player.duration);
                 }
                 if let (Some(c), Some(d)) = (self.current, self.player.duration) {
-                    if let Some(t) = self.queue.get_mut(c) {
-                        t.duration = Some(d);
+                    if self.queue.get(c).is_some_and(|t| t.duration != Some(d)) {
+                        self.queue.modifie()[c].duration = Some(d);
                     }
                 }
             }
@@ -1257,70 +1106,26 @@ impl App {
                     }
                 }
                 Act::Volume(v) => self.player.set_volume(v),
-                Act::Remove(i) => {
-                    if i < self.queue.len() {
-                        self.queue.remove(i);
-                        self.history.clear();
-                        match self.current {
-                            Some(c) if c == i => {
-                                self.player.stop();
-                                self.current = None;
-                            }
-                            Some(c) if c > i => self.current = Some(c - 1),
-                            _ => {}
-                        }
-                    }
-                }
-                Act::RemoveRange(a, b) => {
-                    let b = b.min(self.queue.len());
-                    if a < b {
-                        self.queue.drain(a..b);
-                        self.history.clear();
-                        match self.current {
-                            Some(c) if c >= a && c < b => {
-                                self.player.stop();
-                                self.current = None;
-                            }
-                            Some(c) if c >= b => self.current = Some(c - (b - a)),
-                            _ => {}
-                        }
-                    }
-                }
+                Act::Remove(i) => self.retire(i, i + 1),
+                Act::RemoveRange(a, b) => self.retire(a, b),
                 Act::Bascule(d) => {
                     if !self.ouvertes.remove(&d) {
                         self.ouvertes.insert(d);
                     }
                 }
                 Act::Move(from, to) => {
-                    let len = self.queue.len();
-                    if from < len && to <= len && to != from && to != from + 1 {
-                        let t = self.queue.remove(from);
-                        let dest = if to > from { to - 1 } else { to };
-                        self.queue.insert(dest, t);
-                        self.current = self.current.map(|c| {
-                            if c == from {
-                                dest
-                            } else {
-                                let c = if from < c { c - 1 } else { c };
-                                if dest <= c { c + 1 } else { c }
-                            }
-                        });
-                        self.history.clear();
+                    if from < self.queue.len() && to <= self.queue.len() {
+                        self.deplace(from, if to > from { to - 1 } else { to });
                     }
                 }
                 Act::PlayNext(i) => {
-                    if let Some(c) = self.current {
-                        if i != c && i < self.queue.len() {
-                            let t = self.queue.remove(i);
-                            let c = if i < c { c - 1 } else { c };
-                            self.queue.insert(c + 1, t);
-                            self.current = Some(c);
-                        }
+                    if let Some(c) = self.current.filter(|&c| c != i && i < self.queue.len()) {
+                        self.deplace(i, if i < c { c } else { c + 1 });
                     }
                 }
                 Act::Clear => {
                     self.player.stop();
-                    self.queue.clear();
+                    self.queue = Liste::new(Vec::new(), false);
                     self.history.clear();
                     self.current = None;
                     ctx.send_viewport_cmd(ViewportCommand::Title(os::APP.into()));
@@ -1361,7 +1166,7 @@ impl App {
                 }
                 Act::YtAdd(i) => {
                     if let Some(t) = self.yt_results.get(i).cloned() {
-                        self.queue.push(t);
+                        self.queue.modifie().push(t);
                         self.toast(tr("+1 DANS LA FILE"), false);
                         if self.player.state == State::Stopped && self.current.is_none() {
                             self.play_index(self.queue.len() - 1, ctx);
@@ -1371,14 +1176,15 @@ impl App {
                 Act::YtPlay(i) => {
                     if let Some(t) = self.yt_results.get(i).cloned() {
                         let at = self.current.map(|c| c + 1).unwrap_or(self.queue.len()).min(self.queue.len());
-                        self.queue.insert(at, t);
+                        self.queue.modifie().insert(at, t);
+                        self.renumerote(|c| Some(if c >= at { c + 1 } else { c }));
                         self.play_index(at, ctx);
                     }
                 }
                 Act::YtAddAll => {
                     let n = self.yt_results.len();
                     let start = self.queue.len();
-                    self.queue.extend(self.yt_results.iter().cloned());
+                    self.queue.modifie().extend(self.yt_results.iter().cloned());
                     self.toast(f!("+{} DANS LA FILE", n), false);
                     if self.player.state == State::Stopped && n > 0 {
                         self.play_index(start, ctx);
@@ -1421,6 +1227,7 @@ impl App {
                 Act::Langue(l) => {
                     self.langue = Some(l);
                     langue::choisit(self.langue);
+                    crate::taskbar::menu_de_la_barre();
                 }
                 Act::ChercheVersions(oui) => {
                     self.cherche_versions = oui;
@@ -1504,7 +1311,17 @@ impl App {
     fn display(&mut self, ui: &mut Ui, mini: bool) -> Response {
         let pal = self.pal();
         let t = self.t0.elapsed().as_secs_f64();
-        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if mini { 132.0 } else if self.viz == VIZ_BOBINES { 236.0 } else { 190.0 }), Sense::click());
+        let bobines = !mini && self.viz == VIZ_BOBINES;
+        // les bobines prennent toute la largeur, en laissant de la place à la file
+        let h_bobines = bobines::hauteur(ui.available_width(), ui.available_height() - ECRAN_HORS_BOBINES - PLACE_SOUS_ECRAN);
+        let h = if mini {
+            132.0
+        } else if bobines {
+            ECRAN_HORS_BOBINES + h_bobines
+        } else {
+            190.0
+        };
+        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());
         // clic simple : visualisation suivante ; attendre de savoir si c'est un double-clic
         if resp.double_clicked() {
             self.viz_click = None;
@@ -1591,105 +1408,38 @@ impl App {
             (None, None) if self.pending_jobs > 0 => (lecture_dossier.clone().unwrap_or_else(|| tr("LECTURE DU DOSSIER…").into()), pal.dot_dim),
             (None, None) => (tr("CLIC DROIT SUR UN DOSSIER · OU GLISSE-LE ICI").into(), pal.dot_dim),
         };
-        let bobines = !mini && self.viz == VIZ_BOBINES;
         if bobines {
             // les bobines prennent la place de la ligne artiste · album ; un message passe par-dessus
-            let area = Rect::from_min_size(pos2(inner.left(), y - 4.0), vec2(inner.width(), 8.0 * 5.0 + 22.0 + 46.0 + 4.0));
-            let avance = self.avance_cassette();
-            let packs = rayons_bande(avance);
+            let area = Rect::from_min_max(pos2(rect.left(), y), rect.max);
+            let rayons = bobines::rayons(self.avance_cassette());
             let dt = self.bobines_t.elapsed().as_secs_f32().min(0.1);
             self.bobines_t = Instant::now();
             if self.player.state == State::Playing {
-                for (a, r) in self.bobines.iter_mut().zip(packs) {
-                    *a = (*a - dt * 1540.0 / r).rem_euclid(360.0);
-                }
+                bobines::tourne(&mut self.bobines, rayons, dt);
             }
-            dessine_bobines(&p, area, &pal, self.bobines, packs);
+            bobines::dessine(&p, area, &pal, self.bobines, rayons);
+            coins_du_bas(&p, rect, &pal);
             if toast.is_some() || track.is_none() || lecture_dossier.is_some() {
                 let g = elided(&p, &sub, sans(12.5), sub_col, inner.width() - 40.0);
-                let r = Rect::from_center_size(pos2(area.center().x, area.bottom() - 10.0), g.size() + vec2(16.0, 6.0));
+                let r = Rect::from_center_size(pos2(area.center().x, area.top() + 14.0), g.size() + vec2(16.0, 6.0));
                 p.rect_filled(r, 6.0, pal.disp_bg);
                 p.galley(r.min + vec2(8.0, 3.0), g, sub_col);
             }
-            y = area.bottom() + 10.0;
+            y = inner.bottom() - 7.0 * 2.8;
         } else if !mini {
             let g = elided(&p, &sub, sans(12.5), sub_col, inner.width());
             p.galley(pos2(inner.left(), y), g, sub_col);
             y += 22.0;
         }
 
-        // visualiseur
-        let vp = 5.0;
-        let rows = if mini { 3 } else { 8 };
-        let cols = (inner.width() / vp).floor() as usize;
-        let ox = inner.left() + (inner.width() - cols as f32 * vp) / 2.0;
-        let area = Rect::from_min_size(pos2(ox, y), vec2(cols as f32 * vp, rows as f32 * vp));
-        // le mini-lecteur n'a pas la place des bobines : spectre à la place
-        match if bobines { usize::MAX } else if self.viz == VIZ_BOBINES { 0 } else { self.viz } {
-            usize::MAX => {}
-            1 => {
-                // oscilloscope : trait continu sur une ligne de base pointillée
-                for c in 0..cols {
-                    p.circle_filled(pos2(ox + c as f32 * vp + vp / 2.0, area.center().y), vp * 0.2, pal.dot_off);
-                }
-                let w = &self.spectrum.wave;
-                let n = (area.width() / 1.5) as usize;
-                let half = area.height() / 2.0 - 1.5;
-                let pts: Vec<egui::Pos2> = (0..=n)
-                    .map(|k| {
-                        let f = k as f32 / n as f32;
-                        let v = w[((f * (w.len() - 1) as f32) as usize).min(w.len() - 1)];
-                        pos2(area.left() + f * area.width(), area.center().y - (v * 1.8).clamp(-1.0, 1.0) * half)
-                    })
-                    .collect();
-                p.add(Shape::line(pts, Stroke::new(if mini { 1.4 } else { 1.8 }, pal.dot_on)));
-            }
-            2 => {
-                // spectre en traits fins, crêtes en couleur d'accent
-                let pitch = 7.0;
-                let n = (area.width() / pitch).floor() as usize;
-                let x0 = area.left() + (area.width() - (n as f32 - 1.0) * pitch) / 2.0;
-                let (top, bottom) = (area.top() + 2.0, area.bottom() - 1.0);
-                for k in 0..n {
-                    let f = k as f32 * (NB - 1) as f32 / (n.max(2) - 1) as f32;
-                    let (i0, t) = (f.floor() as usize, f.fract());
-                    let i1 = (i0 + 1).min(NB - 1);
-                    let lerp = |a: &[f32; NB]| a[i0] * (1.0 - t) + a[i1] * t;
-                    let (lvl, pk) = (lerp(&self.spectrum.bands), lerp(&self.spectrum.peaks));
-                    let x = x0 + k as f32 * pitch;
-                    let h = bottom - top;
-                    p.line_segment([pos2(x, bottom), pos2(x, bottom - h)], Stroke::new(2.0, pal.dot_off));
-                    if lvl > 0.01 {
-                        p.line_segment([pos2(x, bottom), pos2(x, bottom - lvl * h)], Stroke::new(2.0, pal.dot_on));
-                    }
-                    if pk > 0.04 {
-                        let yy = bottom - pk * h - 3.0;
-                        p.line_segment([pos2(x - 2.5, yy), pos2(x + 2.5, yy)], Stroke::new(1.6, pal.accent));
-                    }
-                }
-            }
-            _ => {
-                for c in 0..cols {
-                    let band = (c * NB / cols.max(1)).min(NB - 1);
-                    let lvl = (self.spectrum.bands[band] * rows as f32).round() as usize;
-                    for r in 0..rows {
-                        let center = pos2(ox + c as f32 * vp + vp / 2.0, y + (rows - 1 - r) as f32 * vp + vp / 2.0);
-                        let col = if r < lvl {
-                            if r + 1 == lvl && lvl >= 3 {
-                                pal.accent
-                            } else {
-                                pal.dot_on
-                            }
-                        } else {
-                            pal.dot_off
-                        };
-                        p.circle_filled(center, vp * 0.34, col);
-                    }
-                }
-            }
-        }
+        // visualiseur ; le mini-lecteur n'a pas la place des bobines : spectre à la place
         if !bobines {
-            y += rows as f32 * vp + if mini { 7.0 } else { 10.0 };
+            let rows = if mini { 3.0 } else { 8.0 };
+            let w = (inner.width() / visu::PAS).floor() * visu::PAS;
+            let area = Rect::from_min_size(pos2(inner.center().x - w / 2.0, y), vec2(w, rows * visu::PAS));
+            let mode = if self.viz == VIZ_BOBINES { 0 } else { self.viz };
+            self.spectrum.dessine(&p, area, mode, &pal, if mini { 1.4 } else { 1.8 });
+            y = area.bottom() + if mini { 7.0 } else { 10.0 };
         }
 
         // temps
@@ -1700,19 +1450,26 @@ impl App {
             _ => self.player.position(),
         };
         let shown_pos = if self.player.state == State::Stopped { None } else { Some(pos) };
-        dm::draw_text(&p, pos2(inner.left(), y), &fmt_dur(shown_pos), tp2, pal.dot_on);
+        let gauche = fmt_dur(shown_pos);
+        let lw = dm::text_cols(&gauche) as f32 * tp2;
         let right = match (dur, shown_pos) {
             (Some(d), Some(ps)) => format!("-{}", fmt_dur(Some(d.saturating_sub(ps)))),
             (d, _) => fmt_dur(d),
         };
         let rw = dm::text_cols(&right) as f32 * tp2;
+        if bobines {
+            // les temps sont posés sur les bobines : un fond pour les lire
+            for (x, w) in [(inner.left(), lw), (inner.right() - rw, rw)] {
+                p.rect_filled(Rect::from_min_size(pos2(x, y), vec2(w - tp2, 7.0 * tp2)).expand(6.0), 6.0, pal.disp_bg);
+            }
+        }
+        dm::draw_text(&p, pos2(inner.left(), y), &gauche, tp2, pal.dot_on);
         dm::draw_text(&p, pos2(inner.right() - rw, y), &right, tp2, pal.dot_dim);
-        // volume centré entre les deux temps, seulement s'il y a la place (mini-lecteur)
+        // volume centré entre les deux temps, s'il y a la place ; la tête de lecture la prend avec les bobines
         let vol = format!("VOL {:03}", (self.player.volume * 100.0).round() as i32);
         let vw = dm::text_cols(&vol) as f32 * sp;
-        let lw = dm::text_cols(&fmt_dur(shown_pos)) as f32 * tp2;
         let (gap_l, gap_r) = (inner.left() + lw + 10.0, inner.right() - rw - 10.0);
-        if gap_r - gap_l >= vw {
+        if !bobines && gap_r - gap_l >= vw {
             let x = (inner.center().x - vw / 2.0).clamp(gap_l, gap_r - vw);
             dm::draw_text(&p, pos2(x, y + (7.0 * tp2 - 7.0 * sp) / 2.0), &vol, sp, pal.dot_dim);
         }
@@ -1722,23 +1479,17 @@ impl App {
     /// Part de la cassette en cours déjà jouée, de 0 à 1 : la bande passe de la bobine de gauche à celle de droite.
     fn avance_cassette(&self) -> f32 {
         let Some(c) = self.current.filter(|&c| c < self.queue.len()) else { return 0.0 };
-        let pos = self.player.position();
-        let d = library::dossier(&self.queue[c]);
-        let mut debut = c;
-        while debut > 0 && d.is_some() && library::dossier(&self.queue[debut - 1]) == d {
-            debut -= 1;
-        }
-        let mut fin = c + 1;
-        while fin < self.queue.len() && d.is_some() && library::dossier(&self.queue[fin]) == d {
-            fin += 1;
-        }
         let duree = |t: &Track| t.duration.unwrap_or_default();
-        let avant: Duration = self.queue[debut..c].iter().map(duree).sum();
-        let tout: Duration = self.queue[debut..fin].iter().map(duree).sum();
+        let vue = self.queue.vue();
+        // une piste YouTube est seule sur sa bande
+        let (avant, tout) = match vue.cassette_de(c).map(|k| &vue.cassettes[k]) {
+            Some(k) if k.dossier.is_some() => (self.queue[k.debut..c].iter().map(duree).sum(), k.duree),
+            _ => (Duration::ZERO, duree(&self.queue[c])),
+        };
         if tout.is_zero() {
             return 0.0;
         }
-        ((avant + pos).as_secs_f32() / tout.as_secs_f32()).clamp(0.0, 1.0)
+        ((avant + self.player.position()).as_secs_f32() / tout.as_secs_f32()).clamp(0.0, 1.0)
     }
 
     fn progress(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -1780,7 +1531,8 @@ impl App {
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
         let p = ui.painter();
         let pressed = resp.is_pointer_button_down_on();
-        let r = if pal.dark { size.y.min(size.x) / 2.0 } else { 12.0 };
+        // même forme dans tous les thèmes ; en sombre, un contour remplace l'ombre
+        let r = 12.0;
         let mut face = rect;
         if !pal.dark {
             p.rect_filled(rect.translate(vec2(0.0, 2.5)), r, pal.key_shadow);
@@ -1877,7 +1629,6 @@ impl App {
     }
 
     fn transport(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let pal = self.pal();
         let playing = matches!(self.player.state, State::Playing) || (self.player.state == State::Loading && self.player.pending_play);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
@@ -1914,7 +1665,6 @@ impl App {
                 self.knob(ui, acts);
             });
         });
-        let _ = pal;
     }
 
     fn tabs(&mut self, ui: &mut Ui) {
@@ -1937,8 +1687,7 @@ impl App {
                 }
             }
             if self.tab == Tab::Queue && !self.queue.is_empty() {
-                let total: Duration = self.queue.iter().filter_map(|t| t.duration).sum();
-                let s = total.as_secs();
+                let s = self.queue.vue().duree.as_secs();
                 let txt = f!("{} PISTES · {}H{}", self.queue.len(), s / 3600, format!("{:02}", (s / 60) % 60));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(egui::RichText::new(txt).font(mono(10.5)).color(pal.dim));
@@ -1984,7 +1733,7 @@ impl App {
         if dragged {
             p.rect_stroke(rect.shrink2(vec2(0.5, 1.5)), 8.0, Stroke::new(1.0, pal.line));
         } else if hot {
-            p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), 8.0, if pal.dark { pal.key } else { pal.key });
+            p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), 8.0, pal.key);
         }
         let left = rect.left() + 8.0;
         let cy = rect.center().y;
@@ -2079,9 +1828,10 @@ impl App {
             return;
         }
         // cassettes : une par dossier ; la liste simple tant qu'il n'y en a pas au moins deux
-        let cs = cassettes(&self.queue);
+        let vue = self.queue.vue();
+        let cs = &vue.cassettes;
         let en_cassettes = cs.iter().filter(|c| c.dossier.is_some()).count() >= 2;
-        let courante = self.current.and_then(|c| cs.iter().position(|k| k.debut <= c && c < k.fin));
+        let courante = self.current.and_then(|c| vue.cassette_de(c));
         let dossier_courant = courante.and_then(|k| cs[k].dossier.clone());
         if dossier_courant != self.cassette_courante {
             // nouvelle cassette en cours : elle s'ouvre, les autres reprennent leur état replié
@@ -2151,7 +1901,7 @@ impl App {
                         Ligne::Piste(i) => i,
                     };
                     let t = &self.queue[i];
-                    let num = if en_cassettes { cs.iter().find(|c| c.debut <= i && i < c.fin && c.dossier.is_some()).map(|c| i - c.debut + 1) } else { None };
+                    let num = vue.cassette_de(i).map(|k| &cs[k]).filter(|c| en_cassettes && c.dossier.is_some()).map(|c| i - c.debut + 1);
                     let (resp, tools) = self.track_row_ex(ui, i, t, Some(i) == self.current, 0.0, true, num);
                     if let Some(tl) = &tools {
                         if tl.del.clicked() {
@@ -2326,6 +2076,7 @@ impl App {
         ui.push_id("yt", |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             egui::ScrollArea::vertical().auto_shrink([false; 2]).show_rows(ui, ROW_H, self.yt_results.len(), |ui, range| {
+                ui.set_max_width(ui.available_width() - PLACE_BARRE);
                 for i in range {
                     let t = &self.yt_results[i];
                     let resp = self.track_row(ui, i, t, false, 28.0);
@@ -2359,6 +2110,7 @@ impl App {
     fn system_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let pal = self.pal();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+            ui.set_max_width(ui.available_width() - PLACE_BARRE);
             let section = |ui: &mut Ui, title: &str, value: &str, on: bool| {
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
@@ -2463,7 +2215,8 @@ impl App {
                     let days = unix_now().saturating_sub(self.ytdlp_checked) / 86400;
                     (if self.ytdlp_checked == 0 { tr("jamais vérifié").into() } else { f!("vérifié il y a {} j · automatique chaque semaine", days) }, true)
                 });
-                ui.label(egui::RichText::new(txt).color(if ok { pal.dim } else { pal.accent }).small());
+                // tronqué : une ligne trop longue élargirait tout l'onglet
+                ui.add(egui::Label::new(egui::RichText::new(txt).color(if ok { pal.dim } else { pal.accent }).small()).truncate());
             });
             section(ui, tr("SORTIE AUDIO"), if self.player.has_output() { "WASAPI · OK" } else { tr("AUCUNE") }, self.player.has_output());
             section(ui, tr("TOUCHES MÉDIA / PANNEAU WINDOWS"), if self.media.is_some() { "OK" } else { tr("INDISPONIBLE") }, self.media.is_some());
@@ -2484,11 +2237,11 @@ impl App {
                         acts.push(Act::HotkeyCapture(i));
                     }
                     if self.hotkeys[i].is_some() && !capturing {
-                        if !self.hk_ok.get(i).copied().unwrap_or(false) && self.hk_capture.is_none() {
-                            ui.label(egui::RichText::new(tr("PRIS PAR UN AUTRE PROGRAMME")).color(pal.accent).small());
-                        }
                         if self.chip(ui, "✕", false).on_hover_text(tr("retirer")).clicked() {
                             acts.push(Act::HotkeyClear(i));
+                        }
+                        if !self.hk_ok.get(i).copied().unwrap_or(false) && self.hk_capture.is_none() {
+                            ui.add(egui::Label::new(egui::RichText::new(tr("PRIS PAR UN AUTRE PROGRAMME")).color(pal.accent).small()).truncate());
                         }
                     }
                 });
@@ -2532,97 +2285,6 @@ impl App {
         }
     }
 }
-
-// ───────────────────────── icônes ─────────────────────────
-
-fn icon_play(p: &Painter, r: Rect, c: Color32) {
-    let m = r.center() + vec2(2.0, 0.0);
-    p.add(Shape::convex_polygon(vec![m + vec2(-7.0, -9.0), m + vec2(9.0, 0.0), m + vec2(-7.0, 9.0)], c, Stroke::NONE));
-}
-fn icon_pause(p: &Painter, r: Rect, c: Color32) {
-    let m = r.center();
-    p.rect_filled(Rect::from_center_size(m - vec2(5.0, 0.0), vec2(4.5, 18.0)), 1.0, c);
-    p.rect_filled(Rect::from_center_size(m + vec2(5.0, 0.0), vec2(4.5, 18.0)), 1.0, c);
-}
-fn icon_prev(p: &Painter, r: Rect, c: Color32) {
-    let m = r.center();
-    p.rect_filled(Rect::from_center_size(m - vec2(7.0, 0.0), vec2(3.0, 14.0)), 0.5, c);
-    p.add(Shape::convex_polygon(vec![m + vec2(7.0, -7.0), m + vec2(7.0, 7.0), m + vec2(-5.0, 0.0)], c, Stroke::NONE));
-}
-fn icon_next(p: &Painter, r: Rect, c: Color32) {
-    let m = r.center();
-    p.rect_filled(Rect::from_center_size(m + vec2(7.0, 0.0), vec2(3.0, 14.0)), 0.5, c);
-    p.add(Shape::convex_polygon(vec![m + vec2(-7.0, -7.0), m + vec2(5.0, 0.0), m + vec2(-7.0, 7.0)], c, Stroke::NONE));
-}
-/// Entrée de menu contextuel : grande zone cliquable, texte en capitales, survol
-/// marqué par un fond et un point d'accent.
-fn menu_item(ui: &mut Ui, text: &str, pal: &Pal) -> bool {
-    let font = mono(13.0);
-    let w = ui.painter().layout_no_wrap(text.to_string(), font.clone(), pal.ink).size().x;
-    let (rect, resp) = ui.allocate_exact_size(vec2((w + 48.0).max(240.0), 38.0), Sense::click());
-    let p = ui.painter();
-    let hot = resp.hovered();
-    if hot {
-        p.rect_filled(rect, 6.0, pal.key_down);
-        p.circle_filled(pos2(rect.left() + 14.0, rect.center().y), 3.0, pal.accent);
-    }
-    let g = p.layout_no_wrap(text.to_string(), font.clone(), pal.ink);
-    let pos = pos2(rect.left() + 26.0, rect.center().y - g.size().y / 2.0 + font.size * 0.12);
-    p.galley(pos, g, pal.ink);
-    if hot {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    resp.clicked()
-}
-
-/// Centre de l'icône d'une petite touche à LED (la LED occupe la droite).
-fn small_icon_center(r: Rect) -> egui::Pos2 {
-    r.center() - vec2(5.0, 0.0)
-}
-fn arrow_head(p: &Painter, tip: egui::Pos2, dir: egui::Vec2, c: Color32) {
-    let n = vec2(-dir.y, dir.x);
-    p.add(Shape::convex_polygon(vec![tip, tip - dir * 4.0 + n * 3.0, tip - dir * 4.0 - n * 3.0], c, Stroke::NONE));
-}
-/// Aléatoire : points dispersés, dans l'esprit de l'écran à matrice de points.
-fn icon_shuffle(p: &Painter, r: Rect, c: Color32) {
-    let m = small_icon_center(r);
-    for (x, y) in [(-8.0, 3.0), (-5.0, -4.0), (-2.0, 5.0), (1.0, -1.0), (4.0, -5.0), (7.0, 2.0)] {
-        p.circle_filled(m + vec2(x, y), 1.5, c);
-    }
-}
-fn icon_repeat(p: &Painter, r: Rect, c: Color32, one: bool) {
-    let m = small_icon_center(r);
-    let s = Stroke::new(1.5, c);
-    let (l, rt, t, b, k) = (m.x - 9.0, m.x + 9.0, m.y - 6.0, m.y + 6.0, 3.5);
-    let arc = |cx: f32, cy: f32, a0: f32, a1: f32| -> Vec<egui::Pos2> {
-        (0..=6).map(|i| {
-            let a = (a0 + (a1 - a0) * i as f32 / 6.0).to_radians();
-            pos2(cx + k * a.cos(), cy + k * a.sin())
-        }).collect()
-    };
-    // deux demi-boucles ouvertes ; chaque flèche s'arrête dans l'ouverture d'un coin
-    let mut top = vec![pos2(l, b - 2.0)];
-    top.extend(arc(l + k, t + k, 180.0, 270.0));
-    top.push(pos2(rt - 5.0, t));
-    p.add(Shape::line(top, s));
-    arrow_head(p, pos2(rt - 1.0, t), vec2(1.0, 0.0), c);
-    let mut bot = vec![pos2(rt, t + 2.0)];
-    bot.extend(arc(rt - k, b - k, 0.0, 90.0));
-    bot.push(pos2(l + 5.0, b));
-    p.add(Shape::line(bot, s));
-    arrow_head(p, pos2(l + 1.0, b), vec2(-1.0, 0.0), c);
-    if one {
-        caps_text(p, m, "1", mono(9.0), c);
-    }
-}
-/// Texte en capitales centré à l'œil : `CENTER_CENTER` centre la ligne entière
-/// (jambages et interligne compris), ce qui place les capitales trop haut.
-fn caps_text(p: &Painter, center: egui::Pos2, text: &str, font: egui::FontId, color: Color32) {
-    let g = p.layout_no_wrap(text.to_string(), font.clone(), color);
-    let pos = center - g.size() / 2.0 + vec2(0.0, font.size * 0.12);
-    p.galley(pos, g, color);
-}
-
 
 impl eframe::App for App {
     #[cfg(debug_assertions)]
@@ -2722,17 +2384,21 @@ impl eframe::App for App {
 
         self.run(acts, ctx);
 
-        let busy = matches!(self.player.state, State::Playing | State::Loading) || self.yt_busy || self.spectrum.bands.iter().any(|b| *b > 0.0);
-        ctx.request_repaint_after(if busy { Duration::from_millis(16) } else { Duration::from_millis(60) });
+        let busy = matches!(self.player.state, State::Playing | State::Loading) || self.yt_busy || self.spectrum.bouge();
+        // personne ne regarde : juste de quoi enchaîner les morceaux
+        ctx.request_repaint_after(Duration::from_millis(match (self.hors_de_vue(ctx), busy) {
+            (true, true) => 50,
+            (true, false) => 250,
+            (false, true) => 16,
+            (false, false) => 60,
+        }));
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        // la file n'est recopiée et réécrite que si elle a changé : avec des milliers de pistes,
+        // la file n'est réécrite que si elle a changé : avec des milliers de pistes,
         // le faire toutes les 15 secondes se sentait
-        let e = empreinte(&self.queue);
-        if e != self.file_ecrite {
-            eframe::set_value(storage, FILE, &self.queue);
-            self.file_ecrite = e;
+        if let Some(pistes) = self.queue.a_ecrire() {
+            eframe::set_value(storage, FILE, pistes);
         }
         let s = Saved {
             queue: Vec::new(),
@@ -2770,64 +2436,27 @@ fn ctrl_held() -> bool {
     unsafe { (GetAsyncKeyState(VK_CONTROL.0 as i32) as u16 & 0x8000) != 0 }
 }
 
-/// Taille du mini-lecteur (écran + rangée de touches).
 /// Boutons d'une ligne de la file, visibles au survol.
 struct RowTools {
     del: Response,
     grip: Response,
 }
 
+/// Place laissée à droite d'une liste pour sa barre de défilement, qui se pose par-dessus.
+const PLACE_BARRE: f32 = 16.0;
+
 /// Nombre de visualisations de l'écran (clic pour passer à la suivante).
 const VIZ_MODES: usize = 4;
 /// Visualiseur à bobines : plus haut que les autres, sur le lecteur complet seulement.
 const VIZ_BOBINES: usize = 3;
-/// Échantillons affichés par l'oscilloscope (~11 ms à 48 kHz).
-const WAVE_LEN: usize = 512;
+/// Hauteur de l'écran au-dessus des bobines : ligne d'état et titre.
+const ECRAN_HORS_BOBINES: f32 = 78.0;
+/// Place gardée sous l'écran à bobines : touches, onglets et trois lignes de file.
+const PLACE_SOUS_ECRAN: f32 = 335.0;
 
+/// Taille du mini-lecteur (écran + rangée de touches).
 const MINI_SIZE: egui::Vec2 = egui::Vec2::new(340.0, 200.0);
 
 fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn piste(chemin: &str, album: &str, s: u64) -> Track {
-        Track { source: Source::Local(PathBuf::from(chemin)), title: "t".into(), artist: "A".into(), album: album.into(), duration: Some(Duration::from_secs(s)) }
-    }
-
-    #[test]
-    fn une_cassette_par_dossier() {
-        let yt = Track { source: Source::YouTube("x".into()), title: "y".into(), artist: String::new(), album: String::new(), duration: None };
-        let q = vec![
-            piste("m/live/cd1/1.mp3", "Live", 60),
-            piste("m/live/cd1/2.mp3", "Live", 30),
-            piste("m/live/cd2/1.mp3", "Live", 10),
-            piste("m/hiver/1.mp3", "", 5),
-            yt.clone(),
-            yt,
-            piste("m/hiver/2.mp3", "", 5),
-        ];
-        let c = cassettes(&q);
-        let resume: Vec<(usize, usize, &str)> = c.iter().map(|c| (c.debut, c.fin, c.titre.as_str())).collect();
-        // même album en deux dossiers : le nom du dossier les distingue ; sans album, le nom du dossier ;
-        // un dossier qui revient plus loin dans la file fait une autre cassette
-        assert_eq!(resume, [(0, 2, "Live — cd1"), (2, 3, "Live — cd2"), (3, 4, "hiver"), (4, 6, "YOUTUBE"), (6, 7, "hiver")]);
-        assert_eq!(c[0].duree, Duration::from_secs(90));
-        assert_eq!(c[3].dossier, None);
-    }
-
-    #[test]
-    fn noms_de_dossier() {
-        let n = |p: &str| nom_de_dossier(std::path::Path::new(p));
-        assert_eq!(n("m/Live 1998/cd1"), "Live 1998 — cd1");
-        assert_eq!(n("m/Live 1998/Disc 2"), "Live 1998 — Disc 2");
-        assert_eq!(n("m/Live 1998/Disque_A"), "Live 1998 — Disque_A");
-        assert_eq!(n("m/Compilation hiver"), "Compilation hiver");
-        // un vrai nom qui commence par « cd » ou « vol » reste tel quel
-        assert_eq!(n("m/Cdrom Songs"), "Cdrom Songs");
-        assert_eq!(n("m/Volcano"), "Volcano");
-    }
 }

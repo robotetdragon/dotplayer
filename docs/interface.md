@@ -3,7 +3,7 @@ title: Interface
 date: 2026-12-18
 tags: [dotplayer, ui, design, egui]
 icon: LiPalette
-sources: [src/app.rs, src/theme.rs, src/dotmatrix.rs, src/hotkeys.rs]
+sources: [src/app.rs, src/app/bobines.rs, src/app/visu.rs, src/app/icones.rs, src/liste.rs, src/theme.rs, src/dotmatrix.rs, src/hotkeys.rs]
 ---
 
 # Interface
@@ -15,8 +15,8 @@ Un « appareil » plutôt qu'une fenêtre d'application. Le code et les visuels 
 | Thème | Boîtier | Accent | Écran |
 |---|---|---|---|
 | **CLAIR** (par défaut) | gris `#E9E9E6`, touches blanches avec ombre portée, coins arrondis | orange `#FF4F00` | noir, points blancs |
-| **SOMBRE** | noir, touches rondes cerclées | rouge `#D71921` | noir, points blancs |
-| **PHOSPHORE** (sombre) | ardoise `#1B211E`, touches rondes | vert `#3DDC84` | noir, points vert phosphore `#8CFFAE` |
+| **SOMBRE** | noir, touches arrondies cerclées d'un trait fin | rouge `#D71921` | noir, points blancs |
+| **PHOSPHORE** (sombre) | ardoise `#1B211E`, touches arrondies cerclées d'un trait fin | vert `#3DDC84` | noir, points vert phosphore `#8CFFAE` |
 
 La **couleur d'accent** peut remplacer celle du thème (onglet SYSTÈME) : 7 teintes proposées ou une couleur libre. Le texte posé sur l'accent passe en noir quand l'accent est clair. Thème et accent sont sauvegardés (`theme`, `accent`).
 
@@ -38,7 +38,7 @@ Fenêtre sans bordure système, 440 × 780 px par défaut, 360 × 560 au minimum
      - spectre en points, sommet de chaque colonne en couleur d'accent ;
      - oscilloscope : forme d'onde en trait continu (512 derniers échantillons, calés sur un passage à zéro montant pour une courbe stable) ;
      - spectre en traits fins, avec des crêtes en couleur d'accent qui tiennent puis retombent ;
-     - **bobines** de magnétophone, en vectoriel : flasques en métal percés de trois fenêtres, la bande brune visible au travers, un repère d'accent sur le bord. La bande passe de la bobine de gauche à celle de droite au fil de la cassette en cours (la part déjà jouée de son dossier). Elles tournent en lecture, la plus pleine moins vite, et s'arrêtent en pause. Ce mode remplace la ligne artiste · album, et l'écran passe de 190 à 236 px de haut ; un message temporaire s'affiche par-dessus. Le mini-lecteur montre le spectre à la place ;
+     - **bobines** de magnétophone, en vectoriel (`src/app/bobines.rs`) : flasques en métal percés de trois fenêtres, la bande brune visible au travers, un repère d'accent sur un rayon. La bande quitte la bobine de gauche, passe sur deux galets devant la tête de lecture et s'enroule à droite, au fil de la cassette en cours (la part déjà jouée de son dossier). Elles tournent en lecture, la plus pleine moins vite, et s'arrêtent en pause. Elles sont en gros plan : environ 300 px de diamètre dans la fenêtre par défaut, plus grandes que l'écran, dont le cadre les coupe à gauche, à droite et en bas, avec un espace d'une quarantaine de pixels entre elles pour la tête de lecture. Les temps sont posés dessus, sur un fond noir, et le volume n'est plus écrit (la molette le montre). Elles grandissent avec la fenêtre, tant qu'il reste la place des touches et de trois lignes de file. Ce mode remplace la ligne artiste · album ; un message temporaire s'affiche par-dessus. Le mini-lecteur montre le spectre à la place ;
    - temps écoulé et temps restant, volume.
 3. **Barre de progression** en points ; un clic ou un glissement fait avancer dans le morceau.
 4. **Touches** : précédent, lecture/pause (couleur d'accent), suivant, aléatoire (points dispersés) et répétition (boucle ouverte, flèches aux coins ; un « 1 » au centre pour répéter le morceau) : boutons plats sans touche, icône atténuée quand le mode est coupé, LED à droite, léger fond et info-bulle au survol, et la **molette de volume**. La molette se règle en la glissant ou à la roulette ; un double-clic la remet à 80 %.
@@ -99,7 +99,7 @@ Au survol d'un morceau de la file, deux boutons apparaissent à gauche de la dur
 - Le bloc aléatoire/répétition et volume est calé sur le bord droit de l'écran.
 - Coins de fenêtre arrondis par Windows 11 (`DwmSetWindowAttribute`, `DWMWCP_ROUND`, dans `taskbar::set_round_corners`), sans effet sur Windows 10.
 - Champ de recherche et bouton GO : on place GO à droite (`right_to_left`), puis le champ avec `add_sized` sur la largeur restante. Sinon le contenu déborde et élargit tout le panneau.
-- Les « + » des résultats YouTube sont alignés sur le bord droit des lignes.
+- Les « + » des résultats YouTube sont alignés sur le bord droit des lignes. Dans les onglets YOUTUBE et SYSTÈME, `PLACE_BARRE` garde 16 px à droite pour la barre de défilement.
 - Texte des chips, onglets et touches : `caps_text` le centre à l'œil. `Align2::CENTER_CENTER` centre la ligne entière, jambages compris, ce qui place les capitales trop haut ; on décale de 12 % de la taille de police.
 
 ## Langues

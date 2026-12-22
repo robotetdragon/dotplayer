@@ -11,6 +11,7 @@ mod icon;
 mod langue;
 mod pipe_stream;
 mod library;
+mod liste;
 mod maj;
 mod os;
 mod player;
@@ -74,16 +75,16 @@ fn main() -> eframe::Result<()> {
     let req = os::Request::from_args();
     // --dev : instance de test, indépendante (pas d'instance unique, sauvegarde séparée)
     let dev = args.iter().any(|a| a == "--dev");
-    let listener = if dev { None } else { match os::bind() {
-        Some(l) => Some(l),
-        None => {
-            // Une instance tourne déjà : on lui passe les fichiers et on quitte.
-            if os::send(&req).is_ok() {
-                return Ok(());
-            }
-            None
-        }
-    } };
+    if req.mode == os::Mode::Quit {
+        // rien d'ouvert : rien à fermer
+        let _ = os::send(&req, dev);
+        return Ok(());
+    }
+    let listener = os::bind(dev);
+    if listener.is_none() && !dev && os::send(&req, dev).is_ok() {
+        // une instance tourne déjà : elle a reçu les fichiers
+        return Ok(());
+    }
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

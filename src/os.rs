@@ -13,6 +13,8 @@ use winreg::RegKey;
 
 pub const APP: &str = "DotPlayer";
 const PORT: u16 = 47_811;
+/// L'instance de test (--dev) écoute à part, pour qu'on puisse lui demander de quitter.
+const PORT_DEV: u16 = PORT + 1;
 const MAGIC: &str = "DOTPLAYER/1";
 
 // ───────────────────────── instance unique ─────────────────────────
@@ -22,6 +24,8 @@ pub enum Mode {
     Play,
     Enqueue,
     Focus,
+    /// fermer pour de bon l'instance ouverte (--quit, menu de la barre des tâches)
+    Quit,
 }
 
 #[derive(Debug, Clone)]
@@ -36,6 +40,7 @@ impl Request {
         let mut items = Vec::new();
         for a in std::env::args().skip(1) {
             match a.as_str() {
+                "--quit" => return Self { mode: Mode::Quit, items: vec![] },
                 "--enqueue" | "-e" => mode = Mode::Enqueue,
                 _ if a.starts_with("--") => {}
                 _ => items.push(a),
@@ -48,13 +53,17 @@ impl Request {
     }
 }
 
-pub fn bind() -> Option<TcpListener> {
-    TcpListener::bind(("127.0.0.1", PORT)).ok()
+fn port(dev: bool) -> u16 {
+    if dev { PORT_DEV } else { PORT }
+}
+
+pub fn bind(dev: bool) -> Option<TcpListener> {
+    TcpListener::bind(("127.0.0.1", port(dev))).ok()
 }
 
 /// Envoie la requête à l'instance déjà ouverte.
-pub fn send(req: &Request) -> io::Result<()> {
-    let addr: SocketAddr = ([127, 0, 0, 1], PORT).into();
+pub fn send(req: &Request, dev: bool) -> io::Result<()> {
+    let addr: SocketAddr = ([127, 0, 0, 1], port(dev)).into();
     let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(800))?;
     unsafe {
         windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(
@@ -65,6 +74,7 @@ pub fn send(req: &Request) -> io::Result<()> {
         Mode::Play => "play",
         Mode::Enqueue => "enqueue",
         Mode::Focus => "focus",
+        Mode::Quit => "quit",
     };
     let mut msg = format!("{}\n{}\n", MAGIC, mode);
     for i in &req.items {
@@ -93,6 +103,7 @@ pub fn serve(listener: TcpListener, tx: Sender<Request>, ctx: egui::Context) {
                 let mode = match lines.next() {
                     Some("play") => Mode::Play,
                     Some("enqueue") => Mode::Enqueue,
+                    Some("quit") => Mode::Quit,
                     _ => Mode::Focus,
                 };
                 let items = lines.filter(|l| !l.trim().is_empty()).map(String::from).collect();

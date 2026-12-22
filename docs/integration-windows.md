@@ -58,6 +58,7 @@ Icône créée avec `Shell_NotifyIconW`, et recréée après le message `Taskbar
 
 - Clic gauche : afficher ou cacher la fenêtre.
 - Clic droit : menu avec le titre en cours, Lecture/Pause, Suivant, Précédent, Afficher DotPlayer et Quitter.
+- Clic droit sur l'icône de la **barre des tâches** : Windows y met « Fermer la fenêtre », qui range DotPlayer dans la zone de notification. `taskbar::menu_de_la_barre` ajoute « Quitter DotPlayer » (`ICustomDestinationList`), qui lance `dotplayer.exe --quit` ; l'instance ouverte, prévenue par le canal de l'instance unique, se ferme vraiment.
 - Infobulle : « titre — artiste ».
 - ✕ et Alt+F4 envoient dans la zone de notification ; c'est une option de l'onglet SYSTÈME, activée par défaut.
 

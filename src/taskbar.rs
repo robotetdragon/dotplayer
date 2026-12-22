@@ -138,6 +138,47 @@ fn emit_repaint() {
     }
 }
 
+/// Ajoute « Quitter DotPlayer » au clic droit de l'icône dans la barre des tâches : « Fermer la
+/// fenêtre », que Windows y met, range seulement DotPlayer dans la zone de notification.
+/// L'entrée relance l'exe avec --quit, qui prévient l'instance ouverte. Sur un fil à part :
+/// Windows écrit la liste sur le disque.
+pub fn menu_de_la_barre() {
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+    let titre = tr("Quitter DotPlayer");
+    std::thread::spawn(move || unsafe {
+        if CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok() {
+            if let Err(e) = ecrit_menu(titre) {
+                eprintln!("menu de la barre des tâches : {e}");
+            }
+            CoUninitialize();
+        }
+    });
+}
+
+unsafe fn ecrit_menu(titre: &str) -> windows::core::Result<()> {
+    use windows::core::{Interface, HSTRING, PROPVARIANT};
+    use windows::Win32::Storage::EnhancedStorage::PKEY_Title;
+    use windows::Win32::UI::Shell::Common::{IObjectArray, IObjectCollection};
+    use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
+    use windows::Win32::UI::Shell::{DestinationList, EnumerableObjectCollection, ICustomDestinationList, IShellLinkW, ShellLink};
+    let Ok(exe) = std::env::current_exe() else { return Ok(()) };
+    let exe = HSTRING::from(exe.as_os_str());
+    let lien: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+    lien.SetPath(&exe)?;
+    lien.SetArguments(if std::env::args().any(|a| a == "--dev") { w!("--dev --quit") } else { w!("--quit") })?;
+    lien.SetIconLocation(&exe, 0)?;
+    let proprietes: IPropertyStore = lien.cast()?;
+    proprietes.SetValue(&PKEY_Title, &PROPVARIANT::from(titre))?;
+    proprietes.Commit()?;
+    let taches: IObjectCollection = CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
+    taches.AddObject(&lien)?;
+    let liste: ICustomDestinationList = CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
+    let mut places = 0;
+    let _retires: IObjectArray = liste.BeginList(&mut places)?;
+    liste.AddUserTasks(&taches.cast::<IObjectArray>()?)?;
+    liste.CommitList()
+}
+
 /// Applique l'icône intégrée à l'exe (ressource 1) à la fenêtre, en grand et petit
 /// format. L'icône passée par winit a un masque de transparence erroné (coins noirs).
 pub fn set_window_icon(hwnd: isize) {

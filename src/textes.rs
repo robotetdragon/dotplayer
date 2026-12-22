@@ -138,6 +138,7 @@ pub const TEXTES: &[[&str; 4]] = &[
     ["Lecture", "Play", "Reproducir", "Wiedergabe"],
     ["Pause", "Pause", "Pausa", "Pause"],
     ["Afficher DotPlayer", "Show DotPlayer", "Mostrar DotPlayer", "DotPlayer zeigen"],
+    ["Quitter DotPlayer", "Quit DotPlayer", "Salir de DotPlayer", "DotPlayer beenden"],
     ["Quitter", "Quit", "Salir", "Beenden"],
 
     // menu clic droit

@@ -74,6 +74,37 @@ fn read_track(path: &Path) -> (Track, (u32, u32)) {
     (t, order)
 }
 
+/// Morceau d'un nom pour le tri : les nombres se comparent par leur valeur.
+#[derive(PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum Morceau {
+    /// longueur sans les zéros de tête, puis chiffres : l'ordre des nombres, quelle que soit leur taille
+    Nombre(usize, String),
+    Texte(String),
+}
+
+/// Clé de tri « naturelle », sans tenir compte des majuscules : « 2 » avant « 10 ».
+fn cle(nom: &str) -> Vec<Morceau> {
+    let mut out = Vec::new();
+    let mut reste = nom;
+    while let Some(c) = reste.chars().next() {
+        let nombre = c.is_ascii_digit();
+        let fin = reste.find(|c: char| c.is_ascii_digit() != nombre).unwrap_or(reste.len());
+        let (tete, suite) = reste.split_at(fin);
+        out.push(if nombre {
+            let n = tete.trim_start_matches('0');
+            Morceau::Nombre(n.len(), n.into())
+        } else {
+            Morceau::Texte(tete.to_lowercase())
+        });
+        reste = suite;
+    }
+    out
+}
+
+fn cle_chemin(p: &Path) -> Vec<Vec<Morceau>> {
+    p.components().map(|c| cle(&c.as_os_str().to_string_lossy())).collect()
+}
+
 /// Nombre de fils qui lisent les tags en même temps.
 const LECTEURS: usize = 8;
 /// Fichiers lus avant d'envoyer un lot, une fois le premier dossier envoyé.
@@ -98,6 +129,8 @@ pub fn scan_par_dossiers(root: &Path, mut envoie: impl FnMut(Vec<Track>, usize, 
             dossiers.entry(parent).or_default().push(e.into_path());
         }
     }
+    let mut dossiers: Vec<(PathBuf, Vec<PathBuf>)> = dossiers.into_iter().collect();
+    dossiers.sort_by_cached_key(|(d, _)| cle_chemin(d));
     let total = dossiers.len();
     let mut faits = 0;
     let mut lot: Vec<Vec<PathBuf>> = Vec::new();
@@ -134,10 +167,10 @@ fn lit_dossiers(dossiers: Vec<Vec<PathBuf>>) -> Vec<Track> {
     let mut lus = lus.into_iter().flatten();
     let mut out = Vec::with_capacity(fichiers.len());
     for d in &dossiers {
-        let mut items: Vec<(Track, (u32, u32), std::ffi::OsString)> = d
+        let mut items: Vec<(Track, (u32, u32), Vec<Morceau>)> = d
             .iter()
             .zip(lus.by_ref())
-            .map(|(p, (t, o))| (t, o, p.file_name().map(|s| s.to_ascii_lowercase()).unwrap_or_default()))
+            .map(|(p, (t, o))| (t, o, p.file_name().map(|s| cle(&s.to_string_lossy())).unwrap_or_default()))
             .collect();
         items.sort_by(|a, b| a.1.cmp(&b.1).then(a.2.cmp(&b.2)));
         out.extend(items.into_iter().map(|(t, _, _)| t));
@@ -174,6 +207,15 @@ mod tests {
     fn fichier(dir: &Path, nom: &str) {
         std::fs::create_dir_all(dir).unwrap();
         std::fs::write(dir.join(nom), b"pas un vrai mp3").unwrap();
+    }
+
+    #[test]
+    fn tri_naturel() {
+        let mut v = vec!["10 Fin.mp3", "2 Suite.mp3", "01 Début.mp3", "CD10", "cd2", "Album"];
+        v.sort_by_key(|n| cle(n));
+        assert_eq!(v, ["01 Début.mp3", "2 Suite.mp3", "10 Fin.mp3", "Album", "cd2", "CD10"]);
+        // un dossier passe avant ses sous-dossiers
+        assert!(cle_chemin(Path::new("m/a")) < cle_chemin(Path::new("m/a/b")));
     }
 
     #[test]

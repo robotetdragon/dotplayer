@@ -20,6 +20,8 @@ Un seul exécutable `dotplayer.exe` (Rust, egui/eframe), plus une DLL `dotplayer
 | `src/decoder.rs` | Décodeur symphonia exposé comme source rodio |
 | `src/pipe_stream.rs` | Flux `Read + Seek` alimenté par la sortie standard de yt-dlp |
 | `src/youtube.rs` | Appels yt-dlp : recherche, playlists, ouverture du flux |
+| `src/app/` | Morceaux de l'interface : `bobines.rs` (magnétophone), `visu.rs` (spectres, oscilloscope), `icones.rs` |
+| `src/liste.rs` | La file, son découpage en cassettes (gardé en mémoire) et le suivi des rangs |
 | `src/library.rs` | Modèle `Track`, scan des dossiers envoyé dossier par dossier, tags (lofty) lus sur plusieurs fils |
 | `src/os.rs` | Registre (clic droit), paquets du menu Windows 11, IPC instance unique, SMTC |
 | `src/taskbar.rs` | Boutons de miniature, zone de notification, icône de fenêtre, coins arrondis |

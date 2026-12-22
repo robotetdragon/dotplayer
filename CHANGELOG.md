@@ -4,6 +4,21 @@ Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changel
 
 ## [Non publié]
 
+### Ajouté
+- « Quitter DotPlayer » au clic droit de l'icône dans la barre des tâches, pour fermer vraiment l'appli. « Fermer la fenêtre » la range toujours dans la zone de notification. L'option `--quit` fait la même chose.
+
+### Modifié
+- Les touches ont la même forme dans les trois thèmes : carrées aux coins arrondis.
+- Les bobines passent en gros plan : trois fois plus grandes, coupées par le cadre de l'écran, elles grandissent avec la fenêtre. La bande est plus claire, et on la voit passer d'une bobine à l'autre devant la tête de lecture.
+- Lecture aléatoire : une piste ne revient pas tant que toutes n'ont pas été jouées.
+- DotPlayer se redessine moins souvent quand sa fenêtre est réduite ou dans la zone de notification.
+
+### Corrigé
+- La barre de défilement passait sur les valeurs de l'onglet SYSTÈME et sur les « + » des résultats YouTube.
+- La file était perdue à la première ouverture après une mise à jour depuis la 0.3.1 ou une version plus ancienne.
+- Sans numéro de piste dans les tags, « 10 » passait avant « 2 » ; de même pour les dossiers « CD10 » et « CD2 ».
+- En lecture aléatoire, « précédent » sautait au début de la file s'il n'y avait rien avant, et pouvait se tromper de piste après un ajout ou un déplacement.
+
 ## [0.3.2] - 2026-12-21
 
 ### Ajouté

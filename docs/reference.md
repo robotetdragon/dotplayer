@@ -16,6 +16,7 @@ sources: [src/main.rs, src/os.rs, src/library.rs, src/maj.rs]
 | `dotplayer.exe` | ouvre le lecteur, ou met au premier plan celui qui tourne déjà |
 | `dotplayer.exe <dossier/fichier/URL>…` | remplace la file et joue |
 | `dotplayer.exe --enqueue <…>` (`-e`) | ajoute à la file |
+| `dotplayer.exe --quit` | ferme vraiment le lecteur ouvert (`--dev --quit` pour l'instance de test) ; sans effet s'il n'y en a pas |
 | `dotplayer.exe --register` | installe le menu classique et le menu Windows 11, puis affiche une confirmation |
 | `dotplayer.exe --unregister` | retire tout |
 | `… --register --quiet`, `… --unregister --quiet` | sans fenêtre de message (utilisé par le MSI) ; résultat dans `%TEMP%\dotplayer-install.log`, code de sortie 2 en cas d'échec |
@@ -58,7 +59,7 @@ MSI : UpgradeCode `e93ffbc3-abb4-47ba-b488-dd30142ee89f`, installation par machi
 
 ## IPC
 
-TCP `127.0.0.1:47811`, protocole texte : `DOTPLAYER/1\n<play|enqueue|focus>\n<élément>\n…`.
+TCP `127.0.0.1:47811`, protocole texte : `DOTPLAYER/1\n<play|enqueue|focus|quit>\n<élément>\n…`. L'instance de test (`--dev`) écoute sur le port 47812.
 
 ## Extensions audio reconnues
 
