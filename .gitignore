@@ -1,4 +1,4 @@
-# Obsidian: per-machine state stays local; app.json travels
+# Obsidian : l'état propre à la machine reste local, app.json est partagé
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
 .obsidian/cache
@@ -14,6 +14,10 @@
 *.msi
 *.msix
 *.wixpdb
+*.log
+
+# Captures brutes des essais (voir src/essai.rs)
+*.rgba
 
 # Réglage propre à cette machine (dossier target hors de Nextcloud)
 .cargo/config.toml
