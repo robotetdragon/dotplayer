@@ -50,6 +50,8 @@ La boucle egui tourne aussi fenêtre réduite. C'est elle qui détecte la fin d'
 
 ## Trajet d'un morceau
 
+![Trajet d'un morceau : interface, chargement et audio](images/trajet-morceau.svg)
+
 1. Une action (double-clic, clic droit dans l'Explorateur, touche média…) aboutit à `App::play_index`.
 2. `Player::load` incrémente la génération, arrête le `Sink` précédent et lance le thread de chargement.
 3. Le thread ouvre la source (fichier, ou [flux yt-dlp](youtube.md)), crée un `AudioDecoder` et le renvoie.

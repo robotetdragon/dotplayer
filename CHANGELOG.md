@@ -8,6 +8,7 @@ Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changel
 - « Quitter DotPlayer » au clic droit de l'icône dans la barre des tâches, pour fermer vraiment l'appli. « Fermer la fenêtre » la range toujours dans la zone de notification. L'option `--quit` fait la même chose.
 
 ### Modifié
+- Design system commun avec DotReader : mêmes tailles de texte, arrondis et icônes, redessinées avec des bouts ronds. Les petits textes sont un peu plus grands, les textes secondaires et le titre en cours plus contrastés. Sur l'orange du thème CLAIR, le texte passe en noir.
 - Les touches ont la même forme dans les trois thèmes : carrées aux coins arrondis.
 - Les bobines passent en gros plan : trois fois plus grandes, coupées par le cadre de l'écran, elles grandissent avec la fenêtre. La bande est plus claire, et on la voit passer d'une bobine à l'autre devant la tête de lecture.
 - Lecture aléatoire : une piste ne revient pas tant que toutes n'ont pas été jouées.

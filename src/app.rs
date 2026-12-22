@@ -14,7 +14,7 @@ use crate::liste::{self, Cassette, Liste};
 use crate::library::{self, fmt_dur, Source, Track};
 use crate::os::{self, MediaControlEvent, Mode, Request};
 use crate::player::{Event, Player, State};
-use crate::theme::{self, mono, sans, Pal};
+use crate::theme::{self, corps, mono, rond, sans, Pal, TRAIT};
 use crate::taskbar::{Thumb, ThumbCmd};
 use crate::youtube;
 use egui::text::{LayoutJob, TextWrapping};
@@ -310,7 +310,7 @@ const FILE: &str = "file";
 
 /// Rend leur arrondi aux coins du bas de l'écran quand un dessin les a recouverts, puis repasse le cadre.
 fn coins_du_bas(p: &Painter, rect: Rect, pal: &Pal) {
-    let r = if pal.dark { 18.0 } else { 14.0 };
+    let r = rond::PANNEAU;
     for (coin, sens) in [(rect.left_bottom(), 1.0), (rect.right_bottom(), -1.0)] {
         let centre = coin + vec2(sens * r, -r);
         let mut m = egui::Mesh::default();
@@ -587,7 +587,7 @@ impl App {
                 b.on_hover_text(tip).clicked()
             };
             if small(ui, tr("lecteur complet"), &|p, c, col| {
-                p.rect_stroke(Rect::from_center_size(c, vec2(8.0, 8.0)), 1.0, Stroke::new(1.3, col));
+                p.rect_stroke(Rect::from_center_size(c, vec2(8.0, 8.0)), 1.5, Stroke::new(TRAIT, col));
             }) {
                 acts.push(Act::Mini);
             }
@@ -1266,10 +1266,10 @@ impl App {
         }
         let p = ui.painter();
         p.circle_filled(pos2(rect.left() + 4.0, rect.center().y), 4.0, pal.accent);
-        p.text(pos2(rect.left() + 16.0, rect.center().y), Align2::LEFT_CENTER, "DOTPLAYER", mono(11.0), pal.ink);
+        p.text(pos2(rect.left() + 16.0, rect.center().y), Align2::LEFT_CENTER, "DOTPLAYER", mono(corps::ETIQUETTE), pal.ink);
         if let Some(m) = &self.maj {
             let t = if m.en_cours { tr("TÉLÉCHARGEMENT…").into() } else { f!("METTRE À JOUR : {}", m.neuve.version) };
-            let g = p.layout_no_wrap(t, mono(10.5), pal.on_accent);
+            let g = p.layout_no_wrap(t, mono(corps::ETIQUETTE), pal.on_accent);
             let z = Rect::from_min_size(pos2(rect.left() + 92.0, rect.center().y - 10.0), vec2(g.size().x + 18.0, 20.0));
             p.rect_filled(z, 10.0, if m.en_cours { pal.dim } else { pal.accent });
             p.galley(z.center() - g.size() / 2.0, g, pal.on_accent);
@@ -1279,27 +1279,26 @@ impl App {
                 acts.push(Act::MetAJour);
             }
         } else {
-            p.text(pos2(rect.left() + 92.0, rect.center().y), Align2::LEFT_CENTER, env!("CARGO_PKG_VERSION"), mono(11.0), pal.dim);
+            p.text(pos2(rect.left() + 92.0, rect.center().y), Align2::LEFT_CENTER, env!("CARGO_PKG_VERSION"), mono(corps::ETIQUETTE), pal.dim);
         }
 
         let btn = |i: f32, id: &str| {
             let c = pos2(rect.right() - 9.0 - i * 26.0, rect.center().y);
-            let r = Rect::from_center_size(c, vec2(20.0, 20.0));
+            let r = Rect::from_center_size(c, vec2(26.0, 26.0));
             (c, ui.interact(r, ui.id().with(id), Sense::click()))
         };
         let (c_close, close) = btn(0.0, "close");
         let (c_min, min) = btn(1.0, "min");
         let (c_mini, mini) = btn(2.0, "mini");
-        p.circle_filled(c_mini, 8.0, if mini.hovered() { pal.line } else { pal.key_down });
-        p.rect_stroke(Rect::from_center_size(c_mini + vec2(0.0, 1.5), vec2(7.0, 4.0)), 0.5, Stroke::new(1.3, pal.ink));
+        p.circle_filled(c_mini, 9.0, if mini.hovered() { pal.line } else { pal.key_down });
+        p.rect_stroke(Rect::from_center_size(c_mini + vec2(0.0, 1.5), vec2(8.0, 4.5)), 1.0, Stroke::new(TRAIT, pal.ink));
         if mini.on_hover_text(tr("mini-lecteur")).clicked() {
             acts.push(Act::Mini);
         }
-        p.circle_filled(c_close, 8.0, if close.hovered() { pal.accent } else { pal.key_down });
-        p.line_segment([c_close + vec2(-3.0, -3.0), c_close + vec2(3.0, 3.0)], Stroke::new(1.5, if close.hovered() { pal.on_accent } else { pal.ink }));
-        p.line_segment([c_close + vec2(-3.0, 3.0), c_close + vec2(3.0, -3.0)], Stroke::new(1.5, if close.hovered() { pal.on_accent } else { pal.ink }));
-        p.circle_filled(c_min, 8.0, if min.hovered() { pal.line } else { pal.key_down });
-        p.line_segment([c_min + vec2(-3.5, 0.0), c_min + vec2(3.5, 0.0)], Stroke::new(1.5, pal.ink));
+        p.circle_filled(c_close, 9.0, if close.hovered() { pal.accent } else { pal.key_down });
+        icon_croix(p, c_close, 3.2, if close.hovered() { pal.on_accent } else { pal.ink });
+        p.circle_filled(c_min, 9.0, if min.hovered() { pal.line } else { pal.key_down });
+        trait_rond(p, &[c_min - vec2(3.6, 0.0), c_min + vec2(3.6, 0.0)], TRAIT, pal.ink);
         if close.clicked() {
             acts.push(Act::Close);
         }
@@ -1334,11 +1333,11 @@ impl App {
         }
         let p = ui.painter().clone();
         if pal.dark {
-            p.rect_filled(rect, 18.0, pal.disp_bg);
-            p.rect_stroke(rect, 18.0, Stroke::new(1.0, pal.line));
+            p.rect_filled(rect, rond::PANNEAU, pal.disp_bg);
+            p.rect_stroke(rect, rond::PANNEAU, Stroke::new(1.0, pal.line));
         } else {
-            p.rect_filled(rect.expand(3.0), 16.0, pal.key_shadow);
-            p.rect_filled(rect, 14.0, pal.disp_bg);
+            p.rect_filled(rect.expand(3.0), rond::PANNEAU + 3.0, pal.key_shadow);
+            p.rect_filled(rect, rond::PANNEAU, pal.disp_bg);
         }
         let inner = rect.shrink2(vec2(16.0, 14.0));
         let track = self.current.and_then(|c| self.queue.get(c));
@@ -1420,14 +1419,14 @@ impl App {
             bobines::dessine(&p, area, &pal, self.bobines, rayons);
             coins_du_bas(&p, rect, &pal);
             if toast.is_some() || track.is_none() || lecture_dossier.is_some() {
-                let g = elided(&p, &sub, sans(12.5), sub_col, inner.width() - 40.0);
+                let g = elided(&p, &sub, sans(corps::NOTE), sub_col, inner.width() - 40.0);
                 let r = Rect::from_center_size(pos2(area.center().x, area.top() + 14.0), g.size() + vec2(16.0, 6.0));
                 p.rect_filled(r, 6.0, pal.disp_bg);
                 p.galley(r.min + vec2(8.0, 3.0), g, sub_col);
             }
             y = inner.bottom() - 7.0 * 2.8;
         } else if !mini {
-            let g = elided(&p, &sub, sans(12.5), sub_col, inner.width());
+            let g = elided(&p, &sub, sans(corps::NOTE), sub_col, inner.width());
             p.galley(pos2(inner.left(), y), g, sub_col);
             y += 22.0;
         }
@@ -1532,7 +1531,7 @@ impl App {
         let p = ui.painter();
         let pressed = resp.is_pointer_button_down_on();
         // même forme dans tous les thèmes ; en sombre, un contour remplace l'ombre
-        let r = 12.0;
+        let r = rond::TOUCHE;
         let mut face = rect;
         if !pal.dark {
             p.rect_filled(rect.translate(vec2(0.0, 2.5)), r, pal.key_shadow);
@@ -1672,7 +1671,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             for (tab, name) in [(Tab::Queue, tr("FILE")), (Tab::YouTube, "YOUTUBE"), (Tab::System, tr("SYSTÈME"))] {
-                let g = ui.painter().layout_no_wrap(name.into(), mono(11.0), pal.ink);
+                let g = ui.painter().layout_no_wrap(name.into(), mono(corps::ETIQUETTE), pal.ink);
                 let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 24.0, 26.0), Sense::click());
                 let active = self.tab == tab;
                 let p = ui.painter();
@@ -1681,7 +1680,7 @@ impl App {
                 } else if resp.hovered() {
                     p.rect_stroke(rect, 13.0, Stroke::new(1.0, pal.line));
                 }
-                caps_text(&p, rect.center(), name, mono(11.0), if active { pal.body } else if resp.hovered() { pal.ink } else { pal.dim });
+                caps_text(&p, rect.center(), name, mono(corps::ETIQUETTE), if active { pal.body } else if resp.hovered() { pal.ink } else { pal.dim });
                 if resp.clicked() {
                     self.tab = tab;
                 }
@@ -1690,7 +1689,7 @@ impl App {
                 let s = self.queue.vue().duree.as_secs();
                 let txt = f!("{} PISTES · {}H{}", self.queue.len(), s / 3600, format!("{:02}", (s / 60) % 60));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(egui::RichText::new(txt).font(mono(10.5)).color(pal.dim));
+                    ui.label(egui::RichText::new(txt).font(mono(corps::ETIQUETTE)).color(pal.dim));
                 });
             }
         });
@@ -1698,7 +1697,7 @@ impl App {
 
     fn chip(&self, ui: &mut Ui, text: &str, accent: bool) -> Response {
         let pal = self.pal();
-        let g = ui.painter().layout_no_wrap(text.into(), mono(10.5), pal.ink);
+        let g = ui.painter().layout_no_wrap(text.into(), mono(corps::ETIQUETTE), pal.ink);
         let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 18.0, 24.0), Sense::click());
         let p = ui.painter();
         let (fill, fg) = if accent {
@@ -1712,7 +1711,7 @@ impl App {
         if !accent {
             p.rect_stroke(rect, 12.0, Stroke::new(1.0, if resp.hovered() { pal.ink } else { pal.line }));
         }
-        caps_text(p, rect.center(), text, mono(10.5), fg);
+        caps_text(p, rect.center(), text, mono(corps::ETIQUETTE), fg);
         resp
     }
 
@@ -1733,7 +1732,7 @@ impl App {
         if dragged {
             p.rect_stroke(rect.shrink2(vec2(0.5, 1.5)), 8.0, Stroke::new(1.0, pal.line));
         } else if hot {
-            p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), 8.0, pal.key);
+            p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), rond::MOYEN, pal.key);
         }
         let left = rect.left() + 8.0;
         let cy = rect.center().y;
@@ -1751,12 +1750,12 @@ impl App {
                 Some(n) => format!("{:02}", n),
                 None => format!("{:03}", idx + 1),
             };
-            p.text(pos2(left, cy), Align2::LEFT_CENTER, n, mono(10.5), pal.dim);
+            p.text(pos2(left, cy), Align2::LEFT_CENTER, n, mono(corps::ETIQUETTE), pal.dim);
         }
         let tx = left + 34.0;
         let dur = fmt_dur(t.duration);
         let right = rect.right() - 10.0 - right_pad;
-        p.text(pos2(right, cy), Align2::RIGHT_CENTER, &dur, mono(10.5), pal.dim);
+        p.text(pos2(right, cy), Align2::RIGHT_CENTER, &dur, mono(corps::ETIQUETTE), pal.dim);
         let mut maxw = right - tx - 48.0;
         let mut row_tools = None;
         if tools && hot {
@@ -1779,8 +1778,7 @@ impl App {
                 p.circle_filled(del.center(), 11.0, pal.key_down);
             }
             let m = del.center();
-            p.line_segment([m + vec2(-4.0, -4.0), m + vec2(4.0, 4.0)], Stroke::new(1.6, dc));
-            p.line_segment([m + vec2(-4.0, 4.0), m + vec2(4.0, -4.0)], Stroke::new(1.6, dc));
+            icon_croix(p, m, 4.0, dc);
             maxw -= 56.0;
             row_tools = Some(RowTools { del: del_r, grip: grip_r });
         }
@@ -1788,14 +1786,14 @@ impl App {
         if t.is_youtube() && row_tools.is_none() {
             let b = Rect::from_min_size(pos2(right - 66.0, cy - 7.0), vec2(20.0, 14.0));
             p.rect_stroke(b, 3.0, Stroke::new(1.0, pal.dim));
-            caps_text(&p, b.center(), "YT", mono(8.5), pal.dim);
+            caps_text(&p, b.center(), "YT", mono(9.0), pal.dim);
             maxw -= 26.0;
         }
-        let tc = if current { pal.accent } else { pal.ink };
-        let g = elided(p, &t.title, sans(14.0), tc, maxw);
+        let tc = if current { pal.accent_texte } else { pal.ink };
+        let g = elided(p, &t.title, sans(corps::COURANT), tc, maxw);
         p.galley(pos2(tx, rect.top() + 6.0), g, tc);
         let sub = if t.album.is_empty() { t.artist.clone() } else { format!("{} · {}", t.artist, t.album) };
-        let g = elided(p, &sub, sans(11.5), pal.dim, maxw);
+        let g = elided(p, &sub, sans(corps::NOTE), pal.dim, maxw);
         p.galley(pos2(tx, rect.top() + 24.0), g, pal.dim);
         (resp, row_tools)
     }
@@ -1823,7 +1821,7 @@ impl App {
             let w = dm::text_cols(txt) as f32 * pitch;
             dm::draw_text(p, pos2(rect.center().x - w / 2.0, rect.top() + 40.0), txt, pitch, pal.line);
             for (i, l) in [tr("Clic droit sur un dossier → « Lire avec DotPlayer »"), tr("ou glisse des dossiers / fichiers ici"), tr("ou cherche sur YouTube")].iter().enumerate() {
-                p.text(pos2(rect.center().x, rect.top() + 100.0 + i as f32 * 20.0), Align2::CENTER_TOP, *l, sans(12.5), pal.dim);
+                p.text(pos2(rect.center().x, rect.top() + 100.0 + i as f32 * 20.0), Align2::CENTER_TOP, *l, sans(corps::NOTE), pal.dim);
             }
             return;
         }
@@ -1990,38 +1988,38 @@ impl App {
             // l'étiquette, discrète : un fin trait d'accent à gauche, le titre en capitales
             let l = rect.shrink2(vec2(0.0, 4.0));
             if resp.hovered() {
-                p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), 8.0, pal.key);
+                p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), rond::MOYEN, pal.key);
             }
             p.rect_filled(Rect::from_min_size(pos2(l.left() + 2.0, l.top() + 3.0), vec2(2.0, l.height() - 6.0)), 1.0, pal.accent);
             let x = l.left() + 12.0;
             let droite = format!("{} · {}", f!("{} PISTES", c.fin - c.debut), duree);
-            let dw = p.layout_no_wrap(droite.clone(), mono(10.0), pal.dim).size().x;
+            let dw = p.layout_no_wrap(droite.clone(), mono(corps::ETIQUETTE), pal.dim).size().x;
             let bas = l.bottom() - 7.0;
-            p.text(pos2(l.right() - 10.0, bas), Align2::RIGHT_CENTER, &droite, mono(10.0), pal.dim);
-            let g = elided(&p, &c.titre.to_uppercase(), mono(11.5), pal.ink, l.width() - 24.0);
+            p.text(pos2(l.right() - 10.0, bas), Align2::RIGHT_CENTER, &droite, mono(corps::ETIQUETTE), pal.dim);
+            let g = elided(&p, &c.titre.to_uppercase(), mono(corps::NOTE), pal.ink, l.width() - 24.0);
             p.galley(pos2(x, l.top() + 3.0), g, pal.ink);
-            let g = elided(&p, &c.artiste.to_uppercase(), mono(10.0), pal.dim, l.width() - 36.0 - dw);
+            let g = elided(&p, &c.artiste.to_uppercase(), mono(corps::ETIQUETTE), pal.dim, l.width() - 36.0 - dw);
             p.galley(pos2(x, bas - g.size().y / 2.0), g, pal.dim);
             return resp.on_hover_text(tr("Replier la cassette"));
         }
         if resp.hovered() {
-            p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), 8.0, pal.key);
+            p.rect_filled(rect.shrink2(vec2(0.0, 1.0)), rond::MOYEN, pal.key);
         }
         // ▶ : lancer la cassette depuis le début
         let b = Rect::from_center_size(pos2(rect.right() - 20.0, cy), vec2(26.0, 26.0));
         let br = ui.interact(b, ui.id().with(("k7-play", c.debut)), Sense::click()).on_hover_text(tr("Lire la cassette"));
         p.circle_stroke(b.center(), 12.0, Stroke::new(1.0, if br.hovered() { pal.ink } else { pal.line }));
         let (cx, cy2) = (b.center().x + 1.0, b.center().y);
-        p.add(Shape::convex_polygon(vec![pos2(cx - 3.0, cy2 - 4.5), pos2(cx + 4.5, cy2), pos2(cx - 3.0, cy2 + 4.5)], pal.ink, Stroke::NONE));
+        plein_rond(&p, &[pos2(cx - 3.5, cy2 - 5.0), pos2(cx + 5.0, cy2), pos2(cx - 3.5, cy2 + 5.0)], 1.4, pal.ink);
         if br.clicked() {
             acts.push(Act::PlayIndex(c.debut));
         }
-        p.text(pos2(b.left() - 12.0, cy), Align2::RIGHT_CENTER, &duree, mono(10.5), pal.dim);
-        let dw = p.layout_no_wrap(duree.clone(), mono(10.5), pal.dim).size().x;
+        p.text(pos2(b.left() - 12.0, cy), Align2::RIGHT_CENTER, &duree, mono(corps::ETIQUETTE), pal.dim);
+        let dw = p.layout_no_wrap(duree.clone(), mono(corps::ETIQUETTE), pal.dim).size().x;
         let maxw = b.left() - 24.0 - dw - (rect.left() + 10.0);
-        let g = elided(&p, &c.titre, sans(14.0), pal.ink, maxw);
+        let g = elided(&p, &c.titre, sans(corps::COURANT), pal.ink, maxw);
         p.galley(pos2(rect.left() + 10.0, cy - 1.0 - g.size().y), g, pal.ink);
-        let g = elided(&p, &infos, mono(10.0), pal.dim, maxw);
+        let g = elided(&p, &infos, mono(corps::ETIQUETTE), pal.dim, maxw);
         p.galley(pos2(rect.left() + 10.0, cy + 2.0), g, pal.dim);
         resp.on_hover_text(tr("Ouvrir la cassette"))
     }
@@ -2031,10 +2029,10 @@ impl App {
         let missing = matches!(*self.ytdlp.lock().unwrap(), Some(None));
         if missing {
             ui.add_space(20.0);
-            ui.label(egui::RichText::new(tr("YT-DLP INTROUVABLE")).font(mono(12.0)).color(pal.accent));
+            ui.label(egui::RichText::new(tr("YT-DLP INTROUVABLE")).font(mono(corps::NOTE)).color(pal.accent_texte));
             ui.add_space(6.0);
             ui.label(egui::RichText::new(tr("Installe-le puis relance DotPlayer :")).color(pal.dim));
-            ui.label(egui::RichText::new("winget install yt-dlp.yt-dlp DenoLand.Deno").font(mono(12.0)));
+            ui.label(egui::RichText::new("winget install yt-dlp.yt-dlp DenoLand.Deno").font(mono(corps::NOTE)));
             ui.label(egui::RichText::new(tr("(ou place yt-dlp.exe à côté de dotplayer.exe)")).color(pal.dim).small());
             return;
         }
@@ -2046,7 +2044,7 @@ impl App {
                 }
                 let te = egui::TextEdit::singleline(&mut self.yt_query)
                     .hint_text(tr("RECHERCHER OU COLLER UNE URL…"))
-                    .font(sans(14.0))
+                    .font(sans(corps::COURANT))
                     .margin(vec2(10.0, 6.0));
                 let r = ui.add_sized([ui.available_width(), 30.0], te);
                 if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -2065,7 +2063,7 @@ impl App {
             return;
         }
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(f!("{} RÉSULTATS · DOUBLE-CLIC = LIRE", self.yt_results.len())).font(mono(10.5)).color(pal.dim));
+            ui.label(egui::RichText::new(f!("{} RÉSULTATS · DOUBLE-CLIC = LIRE", self.yt_results.len())).font(mono(corps::ETIQUETTE)).color(pal.dim));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if self.chip(ui, tr("TOUT AJOUTER"), false).clicked() {
                     acts.push(Act::YtAddAll);
@@ -2085,8 +2083,7 @@ impl App {
                     let p = ui.painter();
                     p.circle_filled(c, 11.0, if add.hovered() { pal.accent } else { pal.key_down });
                     let col = if add.hovered() { pal.on_accent } else { pal.ink };
-                    p.line_segment([c + vec2(-4.5, 0.0), c + vec2(4.5, 0.0)], Stroke::new(1.6, col));
-                    p.line_segment([c + vec2(0.0, -4.5), c + vec2(0.0, 4.5)], Stroke::new(1.6, col));
+                    icon_plus(p, c, 4.5, col);
                     if add.clicked() {
                         acts.push(Act::YtAdd(i));
                     } else if resp.double_clicked() {
@@ -2116,9 +2113,9 @@ impl App {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(10.0, 14.0), Sense::hover());
                     ui.painter().circle_filled(r.center(), 3.0, if on { pal.accent } else { pal.line });
-                    ui.label(egui::RichText::new(title).font(mono(11.0)).color(pal.dim));
+                    ui.label(egui::RichText::new(title).font(mono(corps::ETIQUETTE)).color(pal.dim));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(value).font(mono(11.0)).color(pal.ink));
+                        ui.label(egui::RichText::new(value).font(mono(corps::ETIQUETTE)).color(pal.ink));
                     });
                 });
             };
@@ -2216,7 +2213,7 @@ impl App {
                     (if self.ytdlp_checked == 0 { tr("jamais vérifié").into() } else { f!("vérifié il y a {} j · automatique chaque semaine", days) }, true)
                 });
                 // tronqué : une ligne trop longue élargirait tout l'onglet
-                ui.add(egui::Label::new(egui::RichText::new(txt).color(if ok { pal.dim } else { pal.accent }).small()).truncate());
+                ui.add(egui::Label::new(egui::RichText::new(txt).color(if ok { pal.dim } else { pal.accent_texte }).small()).truncate());
             });
             section(ui, tr("SORTIE AUDIO"), if self.player.has_output() { "WASAPI · OK" } else { tr("AUCUNE") }, self.player.has_output());
             section(ui, tr("TOUCHES MÉDIA / PANNEAU WINDOWS"), if self.media.is_some() { "OK" } else { tr("INDISPONIBLE") }, self.media.is_some());
@@ -2241,7 +2238,7 @@ impl App {
                             acts.push(Act::HotkeyClear(i));
                         }
                         if !self.hk_ok.get(i).copied().unwrap_or(false) && self.hk_capture.is_none() {
-                            ui.add(egui::Label::new(egui::RichText::new(tr("PRIS PAR UN AUTRE PROGRAMME")).color(pal.accent).small()).truncate());
+                            ui.add(egui::Label::new(egui::RichText::new(tr("PRIS PAR UN AUTRE PROGRAMME")).color(pal.accent_texte).small()).truncate());
                         }
                     }
                 });
@@ -2261,7 +2258,7 @@ impl App {
             ] {
                 ui.horizontal(|ui| {
                     ui.add_space(14.0);
-                    ui.label(egui::RichText::new(format!("{:<9}", k)).font(mono(11.0)).color(pal.ink));
+                    ui.label(egui::RichText::new(format!("{:<9}", k)).font(mono(corps::ETIQUETTE)).color(pal.ink));
                     ui.label(egui::RichText::new(v).color(pal.dim).small());
                 });
             }
@@ -2372,13 +2369,13 @@ impl eframe::App for App {
             let r = ctx.screen_rect();
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("drop")));
             p.rect_filled(r, 0.0, pal.body.gamma_multiply(0.92));
-            p.rect_stroke(r.shrink(14.0), 18.0, Stroke::new(2.0, pal.accent));
+            p.rect_stroke(r.shrink(14.0), rond::PANNEAU, Stroke::new(2.0, pal.accent));
             let add = ctrl_held();
             let txt = if add { tr("AJOUTER") } else { tr("REMPLACER") };
             let w = dm::text_cols(txt) as f32 * 6.0;
             dm::draw_text(&p, pos2(r.center().x - w / 2.0, r.center().y - 21.0), txt, 6.0, pal.accent);
             let hint = if add { tr("ajout à la fin de la file") } else { tr("remplace la file · Ctrl pour ajouter") };
-            p.text(pos2(r.center().x, r.center().y + 34.0), egui::Align2::CENTER_CENTER, hint, theme::mono(12.0), pal.dim);
+            p.text(pos2(r.center().x, r.center().y + 34.0), egui::Align2::CENTER_CENTER, hint, theme::mono(corps::NOTE), pal.dim);
             ctx.request_repaint_after(Duration::from_millis(50));
         }
 

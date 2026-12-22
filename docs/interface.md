@@ -25,6 +25,19 @@ Polices chargées depuis `C:\Windows\Fonts` :
 - Consolas pour les étiquettes en capitales ;
 - repli Segoe UI Symbol et Microsoft YaHei pour les titres en japonais, chinois ou coréen.
 
+## Design system
+
+DotPlayer et DotReader partagent les mêmes gris, mesures et icônes ; chacun garde son accent. Les valeurs sont dans `src/theme.rs` : `corps` (tailles de texte), `rond` (arrondis) et `TRAIT` (épaisseur des icônes). La [planche](apercu-visuel.html) les montre toutes ; après un changement, la refaire avec `python docs/outils/planche.py`.
+
+| Jeton | Valeurs |
+|---|---|
+| `corps` | ETIQUETTE 11, NOTE 12, COURANT 14 |
+| `rond` | PETIT 6, MOYEN 8, TOUCHE 12, PANNEAU 16 |
+| `TRAIT` | 1,5 px, bouts ronds |
+
+- L'accent vif colore les touches et les repères. Pour écrire sur le boîtier, prendre `accent_texte`, que `palette` calcule parce que l'accent est libre.
+- Tout texte garde un contraste d'au moins 4,5 avec le boîtier, vérifié par le test `contrastes` pour chaque thème et chaque accent proposé.
+
 ## Structure de la fenêtre
 
 Fenêtre sans bordure système, 440 × 780 px par défaut, 360 × 560 au minimum. On l'agrandit par la poignée en bas à droite, ou en saisissant son bord gauche ou droit. De haut en bas :
@@ -95,7 +108,7 @@ Au survol d'un morceau de la file, deux boutons apparaissent à gauche de la dur
 
 ## Mise en page : règles apprises
 
-- Menus contextuels (`menu_item`) : entrées de 38 px de haut et au moins 240 px de large, texte mono 13 px, point d'accent au survol.
+- Menus contextuels (`menu_item`) : entrées de 38 px de haut et au moins 240 px de large, texte mono 12 px, point d'accent au survol.
 - Le bloc aléatoire/répétition et volume est calé sur le bord droit de l'écran.
 - Coins de fenêtre arrondis par Windows 11 (`DwmSetWindowAttribute`, `DWMWCP_ROUND`, dans `taskbar::set_round_corners`), sans effet sur Windows 10.
 - Champ de recherche et bouton GO : on place GO à droite (`right_to_left`), puis le champ avec `add_sized` sur la largeur restante. Sinon le contenu déborde et élargit tout le panneau.
