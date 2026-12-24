@@ -3,7 +3,7 @@
 
 use egui::{Color32, FontData, FontDefinitions, FontFamily, FontId, TextStyle};
 
-/// Corps de texte communs à DotPlayer et DotReader (voir docs/apercu-visuel.html).
+/// Corps de texte communs à DotPlayer et DotReader (voir Dot, ../design-system/apercu-visuel.html).
 pub mod corps {
     /// Étiquettes en capitales, durées.
     pub const ETIQUETTE: f32 = 11.0;
@@ -15,18 +15,18 @@ pub mod corps {
 
 /// Arrondis communs. Une pilule prend la moitié de sa hauteur.
 pub mod rond {
-    /// Vignettes, cases, entrées de menu.
+    /// Vignettes, entrées de menu.
     pub const PETIT: f32 = 6.0;
     /// Lignes de liste, champs, petites touches.
-    pub const MOYEN: f32 = 8.0;
+    pub const MOYEN: f32 = 9.0;
     /// Grandes touches.
     pub const TOUCHE: f32 = 12.0;
     /// Écran, panneaux et fenêtres.
-    pub const PANNEAU: f32 = 16.0;
+    pub const PANNEAU: f32 = 14.0;
 }
 
 /// Épaisseur des icônes en traits.
-pub const TRAIT: f32 = 1.5;
+pub const TRAIT: f32 = 1.6;
 
 #[derive(Clone, Copy)]
 pub struct Pal {

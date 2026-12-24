@@ -1298,7 +1298,7 @@ impl App {
         p.circle_filled(c_close, 9.0, if close.hovered() { pal.accent } else { pal.key_down });
         icon_croix(p, c_close, 3.2, if close.hovered() { pal.on_accent } else { pal.ink });
         p.circle_filled(c_min, 9.0, if min.hovered() { pal.line } else { pal.key_down });
-        trait_rond(p, &[c_min - vec2(3.6, 0.0), c_min + vec2(3.6, 0.0)], TRAIT, pal.ink);
+        trait_net(p, &[c_min - vec2(3.6, 0.0), c_min + vec2(3.6, 0.0)], pal.ink);
         if close.clicked() {
             acts.push(Act::Close);
         }
@@ -2010,7 +2010,7 @@ impl App {
         let br = ui.interact(b, ui.id().with(("k7-play", c.debut)), Sense::click()).on_hover_text(tr("Lire la cassette"));
         p.circle_stroke(b.center(), 12.0, Stroke::new(1.0, if br.hovered() { pal.ink } else { pal.line }));
         let (cx, cy2) = (b.center().x + 1.0, b.center().y);
-        plein_rond(&p, &[pos2(cx - 3.5, cy2 - 5.0), pos2(cx + 5.0, cy2), pos2(cx - 3.5, cy2 + 5.0)], 1.4, pal.ink);
+        plein(&p, &[pos2(cx - 3.0, cy2 - 4.5), pos2(cx + 4.5, cy2), pos2(cx - 3.0, cy2 + 4.5)], pal.ink);
         if br.clicked() {
             acts.push(Act::PlayIndex(c.debut));
         }

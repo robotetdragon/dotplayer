@@ -3,54 +3,43 @@
 use crate::theme::{corps, mono, rond, Pal, TRAIT};
 use egui::{pos2, vec2, Color32, Painter, Rect, Sense, Shape, Stroke, Ui};
 
-/// Trait d'icône aux bouts ronds.
-pub fn trait_rond(p: &Painter, pts: &[egui::Pos2], e: f32, c: Color32) {
-    p.add(Shape::line(pts.to_vec(), Stroke::new(e, c)));
-    for q in pts {
-        p.circle_filled(*q, e / 2.0, c);
-    }
+/// Trait d'icône, aux bouts droits.
+pub fn trait_net(p: &Painter, pts: &[egui::Pos2], c: Color32) {
+    p.add(Shape::line(pts.to_vec(), Stroke::new(TRAIT, c)));
 }
 
-/// Polygone convexe plein, aux coins adoucis de `r`.
-pub fn plein_rond(p: &Painter, pts: &[egui::Pos2], r: f32, c: Color32) {
-    let n = pts.len();
-    let mut o = Vec::with_capacity(n * 5);
-    for i in 0..n {
-        let (a, s, b) = (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]);
-        let (d, f) = (s + (a - s).normalized() * r, s + (b - s).normalized() * r);
-        // courbe de `d` à `f`, tirée par le sommet
-        o.extend((0..=4).map(|k| k as f32 / 4.0).map(|t| d + (s - d) * (2.0 * t * (1.0 - t)) + (f - d) * (t * t)));
-    }
-    p.add(Shape::convex_polygon(o, c, Stroke::NONE));
+/// Forme pleine et convexe, aux angles vifs.
+pub fn plein(p: &Painter, pts: &[egui::Pos2], c: Color32) {
+    p.add(Shape::convex_polygon(pts.to_vec(), c, Stroke::NONE));
 }
 
 /// Croix, pour fermer ou retirer ; `t` est la demi-largeur.
 pub fn icon_croix(p: &Painter, m: egui::Pos2, t: f32, c: Color32) {
-    trait_rond(p, &[m - vec2(t, t), m + vec2(t, t)], TRAIT, c);
-    trait_rond(p, &[m + vec2(-t, t), m + vec2(t, -t)], TRAIT, c);
+    trait_net(p, &[m - vec2(t, t), m + vec2(t, t)], c);
+    trait_net(p, &[m + vec2(-t, t), m + vec2(t, -t)], c);
 }
 
 pub fn icon_plus(p: &Painter, m: egui::Pos2, t: f32, c: Color32) {
-    trait_rond(p, &[m - vec2(t, 0.0), m + vec2(t, 0.0)], TRAIT, c);
-    trait_rond(p, &[m - vec2(0.0, t), m + vec2(0.0, t)], TRAIT, c);
+    trait_net(p, &[m - vec2(t, 0.0), m + vec2(t, 0.0)], c);
+    trait_net(p, &[m - vec2(0.0, t), m + vec2(0.0, t)], c);
 }
 
 pub fn icon_play(p: &Painter, r: Rect, c: Color32) {
     let m = r.center() + vec2(2.0, 0.0);
-    plein_rond(p, &[m + vec2(-7.5, -10.0), m + vec2(10.0, 0.0), m + vec2(-7.5, 10.0)], 2.6, c);
+    plein(p, &[m + vec2(-7.0, -9.0), m + vec2(9.0, 0.0), m + vec2(-7.0, 9.0)], c);
 }
 
 pub fn icon_pause(p: &Painter, r: Rect, c: Color32) {
     for x in [-5.0, 5.0] {
-        p.rect_filled(Rect::from_center_size(r.center() + vec2(x, 0.0), vec2(5.0, 18.0)), 1.8, c);
+        p.rect_filled(Rect::from_center_size(r.center() + vec2(x, 0.0), vec2(4.5, 18.0)), 1.0, c);
     }
 }
 
 /// Barre et triangle : `sens` vaut 1 vers la droite, −1 vers la gauche.
 fn saute(p: &Painter, r: Rect, sens: f32, c: Color32) {
     let m = r.center();
-    p.rect_filled(Rect::from_center_size(m + vec2(7.0 * sens, 0.0), vec2(3.0, 15.0)), 1.5, c);
-    plein_rond(p, &[m + vec2(-7.5 * sens, -7.5), m + vec2(5.0 * sens, 0.0), m + vec2(-7.5 * sens, 7.5)], 2.0, c);
+    p.rect_filled(Rect::from_center_size(m + vec2(7.0 * sens, 0.0), vec2(3.0, 14.0)), 0.5, c);
+    plein(p, &[m + vec2(-7.0 * sens, -7.0), m + vec2(5.0 * sens, 0.0), m + vec2(-7.0 * sens, 7.0)], c);
 }
 
 pub fn icon_prev(p: &Painter, r: Rect, c: Color32) {
@@ -113,12 +102,12 @@ pub fn icon_repeat(p: &Painter, r: Rect, c: Color32, one: bool) {
     let mut top = vec![pos2(l, b - 2.0)];
     top.extend(arc(l + k, t + k, 180.0, 270.0));
     top.push(pos2(rt - 5.0, t));
-    trait_rond(p, &top, TRAIT, c);
+    trait_net(p, &top, c);
     arrow_head(p, pos2(rt - 1.0, t), vec2(1.0, 0.0), c);
     let mut bot = vec![pos2(rt, t + 2.0)];
     bot.extend(arc(rt - k, b - k, 0.0, 90.0));
     bot.push(pos2(l + 5.0, b));
-    trait_rond(p, &bot, TRAIT, c);
+    trait_net(p, &bot, c);
     arrow_head(p, pos2(l + 1.0, b), vec2(-1.0, 0.0), c);
     if one {
         caps_text(p, m, "1", mono(9.0), c);

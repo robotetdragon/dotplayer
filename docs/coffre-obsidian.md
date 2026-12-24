@@ -1,6 +1,6 @@
 ---
 title: Le coffre Obsidian
-date: 2026-12-18
+date: 2026-12-23
 tags: [dotplayer, obsidian, documentation]
 icon: LiPuzzle
 ---
@@ -15,8 +15,16 @@ Le dossier du projet est aussi un coffre Obsidian. Le dossier `docs/` contient l
 |---|---|---|
 | **Dataview** | 0.5.68 | [Tableau de bord](tableau-de-bord.md) : liste des notes, code couvert par chaque note, regroupement par thème, dernières modifications. |
 | **Iconize** | 2.14.7 | Une icône Lucide par note, lue dans la propriété `icon` (réglage « icône dans le frontmatter » activé), et une icône sur le dossier `docs`. L'icône s'affiche aussi au-dessus du titre. |
-| **HTML Reader** | 1.0.20 | Ouvre [l'aperçu visuel](apercu-visuel.html) dans Obsidian : maquettes des trois thèmes, trajet d'un morceau, threads. |
+| **HTML Reader** | 1.0.20 | Ouvre dans Obsidian les pages HTML de `docs/`, comme la [maquette des cassettes](maquettes/maquette-cassettes.html). |
 | Thème **Obsidianotion** | 2.0.4 | Apparence du coffre ; aucun réglage propre à DotPlayer. |
+
+## Rangement de `docs/`
+
+| Dossier | Contenu |
+|---|---|
+| `docs/` | les notes, avec l'[index](INDEX.md) comme porte d'entrée |
+| `maquettes/` | les maquettes HTML validées avant d'être codées |
+| `images/` | captures et schémas |
 
 ## Propriétés des notes
 
@@ -30,9 +38,11 @@ Le dossier du projet est aussi un coffre Obsidian. Le dossier `docs/` contient l
 
 Quand une note explique un nouveau fichier de code, ajouter ce fichier dans sa propriété `sources` : le tableau de bord se met à jour seul.
 
-## Aperçu visuel
+## Le design system
 
-`apercu-visuel.html` est **généré** à partir du code : les points du titre viennent des glyphes de `src/dotmatrix.rs`, les couleurs des palettes de `src/theme.rs`. Après un changement de police ou de couleurs, le regénérer plutôt que de le modifier à la main. Le script de génération n'est pas dans le projet ; il suffit de demander à Claude de regénérer la page.
+Dot, le design system commun à DotPlayer et DotReader, est hors du coffre, dans le dossier voisin `../design-system` (présentation dans son `README.md`), avec son propre dépôt git local. Obsidian ne suit pas les liens qui sortent du coffre : ouvrir ses pages dans un navigateur.
+
+`apercu-visuel.html` est **généré** à partir des sources de ce dossier : couleurs et mesures de `tokens.json`, symboles et glyphes de `bundle.js`, dessins de `elements/`. Après un changement, le regénérer plutôt que de le modifier à la main. Depuis la racine du projet : `python ../design-system/page.py`, et `python ../design-system/animations.py` pour `animations.html`.
 
 ## Lecture hors d'Obsidian
 

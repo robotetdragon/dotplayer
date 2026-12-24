@@ -28,8 +28,9 @@ DotPlayer est un lecteur de musique Windows en Rust : fichiers locaux et streami
 ## Vues et outils du coffre
 
 - [Tableau de bord](tableau-de-bord.md) : vues Dataview, avec toutes les notes et le fichier de code expliqué par chacune. Dans Obsidian seulement.
-- [Maquette des cassettes](maquette-cassettes.html) : la file en cassettes et le visualiseur à bobines, validés avant d'être codés.
-- [Design system](apercu-visuel.html) : couleurs, corps de texte, arrondis, icônes et schémas, communs à DotPlayer et DotReader. Page refaite depuis le code par `docs/outils/planche.py`. S'ouvre dans Obsidian grâce à HTML Reader.
+- [Maquette des cassettes](maquettes/maquette-cassettes.html) : la file en cassettes et le visualiseur à bobines, validés avant d'être codés.
+- [Maquette des étiquettes](maquettes/maquette-etiquettes.html) : les variantes essayées pour la cassette ouverte.
+- Dot, le design system : couleurs, textes, formes, composants, symboles et éléments graphiques, communs à DotPlayer et DotReader. Il est hors du coffre, dans le dossier voisin `../design-system` : [où le trouver et comment le regénérer](coffre-obsidian.md#le-design-system).
 - [Le coffre Obsidian](coffre-obsidian.md) : extensions installées, propriétés des notes (`icon`, `sources`) et comment tenir le tout à jour.
 
 Up: [README du projet](../README.md)
