@@ -2,17 +2,17 @@
 
 Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [0.5.0] - 2026-12-24
 
 ### Ajouté
 - Petits clics quand on tourne, glisse ou bascule une commande de l'onglet SYSTÈME. Leur volume se règle avec la molette CLICS, jusqu'à les couper.
 
 ### Modifié
 - Onglet SYSTÈME : le thème et la langue se choisissent avec des sélecteurs rotatifs, la couleur d'accent avec un curseur, et les réglages oui / non avec des interrupteurs.
+- Icônes et arrondis alignés sur Dot, le design system : les traits ont de nouveau des bouts droits.
 
 ### Retiré
 - Le choix d'une couleur d'accent libre. Une couleur déjà choisie reste en place jusqu'au prochain changement.
-- Icônes et arrondis alignés sur Dot, le design system : les traits ont de nouveau des bouts droits.
 
 ## [0.4.0] - 2026-12-22
 
