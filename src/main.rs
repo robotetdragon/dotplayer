@@ -15,6 +15,7 @@ mod liste;
 mod maj;
 mod os;
 mod player;
+mod son;
 mod taskbar;
 mod textes;
 mod theme;

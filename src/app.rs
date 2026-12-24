@@ -1,9 +1,11 @@
 //! Interface : un « appareil » avec écran dot-matrix, touches, molette de volume.
 
 mod bobines;
+mod commandes;
 mod icones;
 mod visu;
 
+use self::commandes::Reglage;
 use self::icones::*;
 use self::visu::Spectrum;
 use crate::dotmatrix as dm;
@@ -14,6 +16,7 @@ use crate::liste::{self, Cassette, Liste};
 use crate::library::{self, fmt_dur, Source, Track};
 use crate::os::{self, MediaControlEvent, Mode, Request};
 use crate::player::{Event, Player, State};
+use crate::son::{self, Son};
 use crate::theme::{self, corps, mono, rond, sans, Pal, TRAIT};
 use crate::taskbar::{Thumb, ThumbCmd};
 use crate::youtube;
@@ -84,6 +87,9 @@ struct Saved {
     /// chercher une nouvelle version au démarrage
     #[serde(default = "yes")]
     cherche_versions: bool,
+    /// clics des commandes de l'onglet SYSTÈME, de 0 (coupés) à 10
+    #[serde(default = "volume_sons")]
+    volume_sons: u8,
 }
 
 /// La nouvelle version à proposer.
@@ -99,6 +105,10 @@ enum MsgMaj {
 
 fn yes() -> bool {
     true
+}
+
+fn volume_sons() -> u8 {
+    6
 }
 
 enum Act {
@@ -130,6 +140,7 @@ enum Act {
     Accent(Option<[u8; 3]>),
     Register(bool),
     CloseToTray,
+    VolumeSons(u8),
     Minimize,
     Close,
     Mini,
@@ -261,6 +272,7 @@ pub struct App {
     essai: Option<crate::essai::Essai>,
     langue: Option<Langue>,
     cherche_versions: bool,
+    volume_sons: u8,
     maj: Option<Maj>,
     maj_tx: Sender<MsgMaj>,
     maj_rx: Receiver<MsgMaj>,
@@ -432,6 +444,7 @@ impl App {
             essai: crate::essai::Essai::depuis_env(),
             langue: None,
             cherche_versions: true,
+            volume_sons: volume_sons(),
             maj: None,
             maj_tx,
             maj_rx,
@@ -474,6 +487,7 @@ impl App {
             app.close_to_tray = s.close_to_tray;
             app.viz = s.viz % VIZ_MODES;
             app.cherche_versions = s.cherche_versions;
+            app.volume_sons = s.volume_sons.min(10);
             app.langue = s.langue;
             langue::choisit(app.langue);
         }
@@ -498,6 +512,31 @@ impl App {
             app.cherche_version(&ctx);
         }
         app
+    }
+
+    /// Le clic d'une commande. Pendant un essai, il est noté au lieu d'être joué.
+    fn son(&self, s: Son) {
+        if self.volume_sons == 0 {
+            return;
+        }
+        #[cfg(debug_assertions)]
+        if self.essai.is_some() {
+            eprintln!("son {s:?}");
+            return;
+        }
+        self.player.clic(son::onde(s, self.volume_sons, self.t0.elapsed().as_nanos() as u32));
+    }
+
+    /// Une chip de l'onglet SYSTÈME : elle fait deux bruits, à l'appui puis au relâché.
+    fn chip_son(&self, ui: &mut Ui, text: &str, accent: bool) -> Response {
+        let rep = self.chip(ui, text, accent);
+        if rep.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_pressed()) {
+            self.son(Son::Enfonce);
+        }
+        if rep.clicked() {
+            self.son(Son::Relache);
+        }
+        rep
     }
 
     fn pal(&self) -> Pal {
@@ -1221,6 +1260,11 @@ impl App {
                 }
                 Act::Minimize => ctx.send_viewport_cmd(ViewportCommand::Minimized(true)),
                 Act::CloseToTray => self.close_to_tray = !self.close_to_tray,
+                Act::VolumeSons(v) => {
+                    self.volume_sons = v;
+                    // après le changement : on entend le nouveau volume
+                    self.son(Son::Cran(v as f32 / 10.0));
+                }
                 Act::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
                 Act::Mini => self.set_mini(!self.mini, ctx),
                 Act::UpdateYtdlp => self.update_ytdlp(ctx),
@@ -2120,81 +2164,73 @@ impl App {
                 });
             };
 
-            section(ui, tr("MENU CLIC DROIT EXPLORATEUR"), if self.registered { tr("ACTIF") } else { tr("INACTIF") }, self.registered);
-            ui.label(egui::RichText::new(tr("Ajoute « Lire avec DotPlayer » sur les dossiers, lecteurs et fichiers audio, plus « Ouvrir avec ». Windows 11 : sous « Afficher plus d'options » (Maj+F10).")).color(pal.dim).small());
-            ui.horizontal(|ui| {
-                if !self.registered && self.chip(ui, tr("INSTALLER"), true).clicked() {
-                    acts.push(Act::Register(true));
-                }
-                if self.registered && self.chip(ui, tr("RETIRER"), false).clicked() {
-                    acts.push(Act::Register(false));
-                }
-            });
+            let note = |ui: &mut Ui, t: &str| {
+                ui.label(egui::RichText::new(t).color(pal.dim).small());
+                ui.add_space(4.0);
+            };
 
-            section(ui, tr("✕ FERME DANS LA ZONE DE NOTIFICATION"), if self.close_to_tray { tr("OUI") } else { tr("NON") }, self.close_to_tray);
-            ui.label(egui::RichText::new(tr("La musique continue ; clic sur l'icône pour rouvrir, clic droit → Quitter.")).color(pal.dim).small());
-            if self.chip(ui, tr("BASCULER"), false).clicked() {
-                acts.push(Act::CloseToTray);
+            // la console : thème, langue et volume des clics
+            let (z, _) = ui.allocate_exact_size(vec2(ui.available_width(), 118.0), Sense::hover());
+            let place = |i: usize| pos2(z.left() + z.width() * (i as f32 + 0.5) / 3.0, z.top() + 62.0);
+            let suivant = tr("un clic passe au choix suivant");
+            let i = self.theme.min(2);
+            let g = Reglage { cle: "theme", nom: tr("THÈME"), valeur: tr(theme::THEMES[i].0), bulle: suivant, rang: i, rangs: theme::THEMES.len() };
+            if let Some(n) = commandes::rotative(ui, &pal, place(0), &g, None) {
+                self.son(Son::Position);
+                acts.push(Act::Theme(n));
+            }
+            let i = Langue::TOUTES.iter().position(|x| x.0 == langue::courante()).unwrap_or(0);
+            let g = Reglage { cle: "langue", nom: tr("LANGUE"), valeur: &Langue::TOUTES[i].1.to_uppercase(), bulle: suivant, rang: i, rangs: Langue::TOUTES.len() };
+            if let Some(n) = commandes::rotative(ui, &pal, place(1), &g, None) {
+                self.son(Son::Position);
+                acts.push(Act::Langue(Langue::TOUTES[n].0));
+            }
+            let v = self.volume_sons;
+            let valeur = if v == 0 { tr("COUPÉS").to_string() } else { format!("{} %", v as u32 * 10) };
+            let g = Reglage { cle: "clics", nom: tr("CLICS"), valeur: &valeur, bulle: tr("volume des clics de cet onglet · glisser · double-clic : volume d'origine"), rang: v as usize, rangs: 11 };
+            if let Some(n) = commandes::rotative(ui, &pal, place(2), &g, Some(volume_sons() as usize)) {
+                acts.push(Act::VolumeSons(n as u8));
             }
 
-            section(ui, tr("THÈME"), tr(theme::THEMES[self.theme.min(2)].0), true);
-            ui.horizontal(|ui| {
-                for (i, (name, _)) in theme::THEMES.iter().enumerate() {
-                    if self.chip(ui, tr(name), i == self.theme).clicked() {
-                        acts.push(Act::Theme(i));
-                    }
+            section(ui, tr("COULEUR D'ACCENT"), if self.accent.is_some() { tr("PERSONNALISÉE") } else { tr("DU THÈME") }, true);
+            let base = theme::THEMES[self.theme.min(2)].1.accent;
+            let mut choix = vec![base];
+            choix.extend(theme::ACCENTS.map(|c| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)));
+            let rgb = |c: Color32| [c.r(), c.g(), c.b()];
+            // une couleur libre gardée d'une ancienne version n'a pas de cran : la touche se pose sur la plus proche
+            let ecart = |c: Color32, a: [u8; 3]| rgb(c).iter().zip(a).map(|(x, y)| (*x as i32 - y as i32).pow(2)).sum::<i32>();
+            let rang = self.accent.map_or(0, |a| (1..choix.len()).min_by_key(|&i| ecart(choix[i], a)).unwrap_or(0));
+            let (z, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
+            let g = Reglage { cle: "accent", nom: tr("COULEUR D'ACCENT"), valeur: &format!("#{:02X}{:02X}{:02X}", pal.accent.r(), pal.accent.g(), pal.accent.b()), bulle: tr("le premier cran suit le thème"), rang, rangs: choix.len() };
+            if let Some(n) = commandes::curseur_couleurs(ui, &pal, z, &g, &choix, pal.accent) {
+                let neuf = (n > 0).then(|| rgb(choix[n]));
+                if neuf != self.accent {
+                    self.son(Son::Cran(n as f32 / (choix.len() - 1) as f32));
+                    acts.push(Act::Accent(neuf));
                 }
-            });
-            let nom_langue = Langue::TOUTES.iter().find(|(l, _)| *l == langue::courante()).map_or("", |x| x.1).to_uppercase();
-            section(ui, tr("LANGUE"), &nom_langue, true);
-            ui.horizontal_wrapped(|ui| {
-                for (l, nom) in Langue::TOUTES {
-                    if self.chip(ui, &nom.to_uppercase(), l == langue::courante()).clicked() {
-                        acts.push(Act::Langue(l));
-                    }
-                }
-            });
-            section(ui, tr("COULEUR D'ACCENT"), if self.accent.is_some() { tr("PERSONNALISÉE") } else { tr("DU THÈME") }, self.accent.is_some());
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
-                let base = theme::THEMES[self.theme.min(2)].1.accent;
-                let swatch = |ui: &mut Ui, c: Color32, selected: bool, tip: &str| {
-                    let (r, resp) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
-                    ui.painter().circle_filled(r.center(), 9.0, c);
-                    if selected {
-                        ui.painter().circle_stroke(r.center(), 10.5, Stroke::new(1.5, pal.ink));
-                    }
-                    resp.on_hover_text(tip).clicked()
-                };
-                if swatch(ui, base, self.accent.is_none(), tr("accent du thème")) {
-                    acts.push(Act::Accent(None));
-                }
-                for c in theme::ACCENTS {
-                    let rgb = [(c >> 16) as u8, (c >> 8) as u8, c as u8];
-                    if swatch(ui, Color32::from_rgb(rgb[0], rgb[1], rgb[2]), self.accent == Some(rgb), &format!("#{:06X}", c)) {
-                        acts.push(Act::Accent(Some(rgb)));
-                    }
-                }
-                let mut rgb = self.accent.unwrap_or([base.r(), base.g(), base.b()]);
-                if egui::color_picker::color_edit_button_srgb(ui, &mut rgb).on_hover_text(tr("autre couleur")).changed() {
-                    acts.push(Act::Accent(Some(rgb)));
-                }
-            });
+            }
+            ui.add_space(6.0);
 
-            section(ui, tr("NOUVELLES VERSIONS"), concat!("DOTPLAYER ", env!("CARGO_PKG_VERSION")), self.cherche_versions);
-            ui.horizontal_wrapped(|ui| {
-                for (oui, nom) in [(true, tr("SIGNALÉES")), (false, tr("IGNORÉES"))] {
-                    if self.chip(ui, nom, self.cherche_versions == oui).clicked() {
-                        acts.push(Act::ChercheVersions(oui));
-                    }
+            if commandes::bascule(ui, &pal, tr("MENU CLIC DROIT EXPLORATEUR"), if self.registered { tr("ACTIF") } else { tr("INACTIF") }, self.registered) {
+                self.son(Son::Position);
+                acts.push(Act::Register(!self.registered));
+            }
+            note(ui, tr("Ajoute « Lire avec DotPlayer » sur les dossiers, lecteurs et fichiers audio, plus « Ouvrir avec ». Windows 11 : sous « Afficher plus d'options » (Maj+F10)."));
+            if commandes::bascule(ui, &pal, tr("✕ FERME DANS LA ZONE DE NOTIFICATION"), if self.close_to_tray { tr("OUI") } else { tr("NON") }, self.close_to_tray) {
+                self.son(Son::Position);
+                acts.push(Act::CloseToTray);
+            }
+            note(ui, tr("La musique continue ; clic sur l'icône pour rouvrir, clic droit → Quitter."));
+            if commandes::bascule(ui, &pal, tr("NOUVELLES VERSIONS"), if self.cherche_versions { tr("SIGNALÉES") } else { tr("IGNORÉES") }, self.cherche_versions) {
+                self.son(Son::Position);
+                acts.push(Act::ChercheVersions(!self.cherche_versions));
+            }
+            if let Some(m) = &self.maj {
+                let t = if m.en_cours { tr("TÉLÉCHARGEMENT…").into() } else { f!("METTRE À JOUR : {}", m.neuve.version) };
+                if self.chip_son(ui, &t, true).clicked() {
+                    acts.push(Act::MetAJour);
                 }
-                if let Some(m) = &self.maj {
-                    let t = if m.en_cours { tr("TÉLÉCHARGEMENT…").into() } else { f!("METTRE À JOUR : {}", m.neuve.version) };
-                    if self.chip(ui, &t, true).clicked() {
-                        acts.push(Act::MetAJour);
-                    }
-                }
-            });
+            }
 
             let y = self.ytdlp.lock().unwrap().clone();
             let (yv, yon) = match &y {
@@ -2205,7 +2241,7 @@ impl App {
             section(ui, "YT-DLP", &yv, yon);
             let upd = self.ytdlp_update.lock().unwrap().clone();
             ui.horizontal(|ui| {
-                if self.chip(ui, tr("METTRE À JOUR"), false).clicked() {
+                if self.chip_son(ui, tr("METTRE À JOUR"), false).clicked() {
                     acts.push(Act::UpdateYtdlp);
                 }
                 let (txt, ok) = upd.unwrap_or_else(|| {
@@ -2230,11 +2266,11 @@ impl App {
                     } else {
                         self.hotkeys[i].as_ref().map(|c| c.label()).unwrap_or_else(|| "—".into())
                     };
-                    if self.chip(ui, &text, capturing).clicked() {
+                    if self.chip_son(ui, &text, capturing).clicked() {
                         acts.push(Act::HotkeyCapture(i));
                     }
                     if self.hotkeys[i].is_some() && !capturing {
-                        if self.chip(ui, "✕", false).on_hover_text(tr("retirer")).clicked() {
+                        if self.chip_son(ui, "✕", false).on_hover_text(tr("retirer")).clicked() {
                             acts.push(Act::HotkeyClear(i));
                         }
                         if !self.hk_ok.get(i).copied().unwrap_or(false) && self.hk_capture.is_none() {
@@ -2243,7 +2279,7 @@ impl App {
                     }
                 });
             }
-            if self.chip(ui, tr("PAR DÉFAUT"), false).clicked() {
+            if self.chip_son(ui, tr("PAR DÉFAUT"), false).clicked() {
                 acts.push(Act::HotkeyReset);
             }
 
@@ -2414,6 +2450,7 @@ impl eframe::App for App {
             viz: self.viz,
             langue: self.langue,
             cherche_versions: self.cherche_versions,
+            volume_sons: self.volume_sons,
         };
         eframe::set_value(storage, eframe::APP_KEY, &s);
         // eframe relit toujours sa propre géométrie (clé « window ») au démarrage ;

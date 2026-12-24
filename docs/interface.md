@@ -18,7 +18,7 @@ Un « appareil » plutôt qu'une fenêtre d'application. Le code et les visuels 
 | **SOMBRE** | noir, touches arrondies cerclées d'un trait fin | rouge `#D71921` | noir, points blancs |
 | **PHOSPHORE** (sombre) | ardoise `#1B211E`, touches arrondies cerclées d'un trait fin | vert `#3DDC84` | noir, points vert phosphore `#8CFFAE` |
 
-La **couleur d'accent** peut remplacer celle du thème (onglet SYSTÈME) : 7 teintes proposées ou une couleur libre. Le texte posé sur l'accent passe en noir quand l'accent est clair. Thème et accent sont sauvegardés (`theme`, `accent`).
+La **couleur d'accent** peut remplacer celle du thème (onglet SYSTÈME) : 7 teintes proposées. Le texte posé sur l'accent passe en noir quand l'accent est clair. Thème et accent sont sauvegardés (`theme`, `accent`).
 
 Polices chargées depuis `C:\Windows\Fonts` :
 - Bahnschrift (proche du DIN) pour le texte ;
@@ -27,15 +27,15 @@ Polices chargées depuis `C:\Windows\Fonts` :
 
 ## Design system
 
-DotPlayer et DotReader partagent les mêmes gris, mesures et icônes ; chacun garde son accent. Les valeurs sont dans `src/theme.rs` : `corps` (tailles de texte), `rond` (arrondis) et `TRAIT` (épaisseur des icônes). La [planche](apercu-visuel.html) les montre toutes ; après un changement, la refaire avec `python docs/outils/planche.py`.
+DotPlayer et DotReader partagent les mêmes gris, mesures et icônes ; chacun garde son accent. Les valeurs sont dans `src/theme.rs` : `corps` (tailles de texte), `rond` (arrondis) et `TRAIT` (épaisseur des icônes). Leur référence est Dot, le design system : ses sources sont dans le dossier voisin `../design-system`, et sa page `apercu-visuel.html` montre tout. Après un changement, la refaire avec `python ../design-system/page.py`.
 
 | Jeton | Valeurs |
 |---|---|
 | `corps` | ETIQUETTE 11, NOTE 12, COURANT 14 |
-| `rond` | PETIT 6, MOYEN 8, TOUCHE 12, PANNEAU 16 |
-| `TRAIT` | 1,5 px, bouts ronds |
+| `rond` | PETIT 6, MOYEN 9, TOUCHE 12, PANNEAU 14 |
+| `TRAIT` | 1,6 px, bouts droits |
 
-- L'accent vif colore les touches et les repères. Pour écrire sur le boîtier, prendre `accent_texte`, que `palette` calcule parce que l'accent est libre.
+- L'accent vif colore les touches et les repères. Pour écrire sur le boîtier, prendre `accent_texte`, que `palette` calcule parce que l'accent peut changer.
 - Tout texte garde un contraste d'au moins 4,5 avec le boîtier, vérifié par le test `contrastes` pour chaque thème et chaque accent proposé.
 
 ## Structure de la fenêtre
@@ -59,7 +59,7 @@ Fenêtre sans bordure système, 440 × 780 px par défaut, 360 × 560 au minimum
 
 ## La file en cassettes
 
-Dès que la file contient au moins deux dossiers, chaque dossier devient une **cassette** ([maquette](maquette-cassettes.html)) :
+Dès que la file contient au moins deux dossiers, chaque dossier devient une **cassette** ([maquette](maquettes/maquette-cassettes.html)) :
 
 - **repliée** : une ligne avec le nom, l'artiste, le nombre de pistes, la durée et ▶, qui la lance depuis le début ;
 - **ouverte** : une étiquette discrète (un fin trait d'accent à gauche, le nom en capitales) suivie de ses pistes, numérotées dans la cassette ;
@@ -75,6 +75,23 @@ Le titre passe en police normale quand moins de 60 % de ses caractères existent
 ## Police dot-matrix
 
 `src/dotmatrix.rs` : glyphes 5×7 codés à la main pour A–Z, 0–9 et la ponctuation courante. Le texte défilant avance d'un point à la fois, pour rester calé sur la grille, et marque une pause au début.
+
+## Commandes de l'onglet SYSTÈME
+
+Dessinées dans `src/app/commandes.rs`, d'après Dot, le design system.
+
+| Commande | Réglages | Gestes |
+|---|---|---|
+| Sélecteur rotatif | thème, langue | clic : choix suivant ; glisser ; flèches |
+| Molette | volume des clics, de 0 (coupés) à 100 % | glisser ; double-clic : 60 % ; flèches |
+| Curseur | couleur d'accent : le premier cran suit le thème | glisser ; clic sur une couleur ; flèches |
+| Interrupteur | menu clic droit, fermeture dans la zone de notification, nouvelles versions | clic sur la ligne |
+
+- Les flèches agissent sur la commande choisie avec Tab. Sinon, elles gardent leur rôle dans la fenêtre.
+- La molette de la souris fait défiler l'onglet et ne tourne aucun réglage.
+- Il n'y a plus de couleur libre. Celle d'une ancienne version est gardée, et le curseur se pose sur la couleur la plus proche.
+- Les clics sont calculés (`src/son.rs`, les mêmes que dans DotReader) et joués par la sortie audio de la musique (`Player::clic`), sans dépendre du volume du lecteur ni bouger les visualiseurs. Le réglage est gardé (`volume_sons`).
+- Pendant un essai (`DOTPLAYER_ESSAI`), les sons sont écrits dans la console au lieu d'être joués.
 
 ## Mini-lecteur
 
@@ -124,4 +141,4 @@ Français, anglais, espagnol, allemand. Au premier lancement, DotPlayer prend la
 - Le menu clic droit suit la langue de Windows, pas le réglage de l'appli : la DLL ne lit pas les réglages. Le menu classique la prend au moment de l'installation.
 - Pour une langue de plus : une colonne dans `textes.rs`, une ligne dans `Langue`, et les deux textes de `shellext/src/lib.rs`.
 
-Related: [Architecture](architecture.md), [Intégration Windows](integration-windows.md), [Aperçu visuel](apercu-visuel.html)
+Related: [Architecture](architecture.md), [Intégration Windows](integration-windows.md)

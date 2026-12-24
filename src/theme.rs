@@ -47,6 +47,10 @@ pub struct Pal {
     pub dot_on: Color32,
     pub dot_off: Color32,
     pub dot_dim: Color32,
+    /// Pièces sombres (sélecteur), leur creux et le repère posé dessus.
+    pub noir: Color32,
+    pub trou: Color32,
+    pub repere: Color32,
 }
 
 const fn hex(c: u32) -> Color32 {
@@ -70,6 +74,9 @@ pub const CLAIR: Pal = Pal {
     dot_on: hex(0xF0F0EA),
     dot_off: hex(0x232323),
     dot_dim: hex(0x6E6E6A),
+    noir: hex(0x242422),
+    trou: hex(0x3A3A38),
+    repere: hex(0xFAFAF8),
 };
 
 pub const SOMBRE: Pal = Pal {
@@ -89,6 +96,9 @@ pub const SOMBRE: Pal = Pal {
     dot_on: hex(0xFFFFFF),
     dot_off: hex(0x161616),
     dot_dim: hex(0x5A5A5A),
+    noir: hex(0x2E2E2C),
+    trou: hex(0x6A6A68),
+    repere: hex(0xF4F4F4),
 };
 
 pub const PHOSPHORE: Pal = Pal {
@@ -108,6 +118,9 @@ pub const PHOSPHORE: Pal = Pal {
     dot_on: hex(0x8CFFAE),
     dot_off: hex(0x0D1911),
     dot_dim: hex(0x2E6B44),
+    noir: hex(0x121815),
+    trou: hex(0x66786C),
+    repere: hex(0xE2EEE5),
 };
 
 pub const THEMES: [(&str, &Pal); 3] = [("CLAIR", &CLAIR), ("SOMBRE", &SOMBRE), ("PHOSPHORE", &PHOSPHORE)];

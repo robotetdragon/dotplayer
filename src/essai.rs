@@ -66,6 +66,11 @@ impl Essai {
                     self.relache = Some(p);
                 }
             }
+            // de quoi faire glisser : presse, souris, lache
+            "presse" | "lache" => {
+                raw.events.push(Event::PointerMoved(point()));
+                raw.events.push(Event::PointerButton { pos: point(), button: PointerButton::Primary, pressed: nom == "presse", modifiers: Modifiers::NONE });
+            }
             "molette" => raw.events.push(Event::MouseWheel {
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, arg.parse().expect("delta")),

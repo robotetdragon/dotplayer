@@ -21,7 +21,7 @@ Un lecteur de musique pour Windows qui ressemble à un appareil : écran à poin
 - File en cassettes : chaque dossier devient une cassette à ouvrir, lancer ou retirer. Les morceaux se déplacent à la souris.
 
 **Regarder**
-- Trois thèmes (CLAIR, SOMBRE, PHOSPHORE) et une couleur d'accent libre.
+- Trois thèmes (CLAIR, SOMBRE, PHOSPHORE) et 7 couleurs d'accent.
 - Quatre visualisations, dont deux bobines qui se vident et se remplissent au fil de la cassette.
 - Un mini-lecteur toujours au premier plan.
 

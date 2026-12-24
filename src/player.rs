@@ -325,6 +325,13 @@ impl Player {
         }
     }
 
+    /// Un clic de l'interface, par-dessus la musique et sans passer par les visualiseurs.
+    pub fn clic(&self, onde: Vec<f32>) {
+        if let Some((_, sortie)) = &self.out {
+            let _ = sortie.play_raw(rodio::buffer::SamplesBuffer::new(1, crate::son::CADENCE, onde));
+        }
+    }
+
     pub fn has_output(&self) -> bool {
         self.out.is_some()
     }
