@@ -1,9 +1,10 @@
-//! Commandes de l'onglet SYSTÈME, venues de Dot : sélecteur, molette, curseur et interrupteur à bascule.
-//! La molette de la souris n'en tourne aucune : elle fait défiler l'onglet, et changerait des réglages au passage.
+//! Commandes de l'onglet SYSTÈME, venues d'Oto Design : curseurs, molette et interrupteur à bascule.
+//! La molette de la souris règle la commande survolée. Un défilement commencé ailleurs continue de faire défiler
+//! l'onglet, même s'il amène une commande sous la souris : il ne change aucun réglage au passage.
 
 use super::icones::caps_text;
 use crate::theme::{corps, mono, rond, Pal};
-use egui::{pos2, vec2, Align2, Color32, CursorIcon, EventFilter, Id, Key, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, WidgetInfo, WidgetType};
+use egui::{pos2, vec2, Align2, CursorIcon, EventFilter, Id, Key, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, WidgetInfo, WidgetType};
 
 /// Ce que règle une commande : `rang` parmi `rangs` positions.
 pub struct Reglage<'a> {
@@ -16,7 +17,72 @@ pub struct Reglage<'a> {
     pub rangs: usize,
 }
 
-/// Le nom pour les lecteurs d'écran, la bulle et les flèches du clavier. Rend les crans à faire.
+/// Un geste de la molette de la souris : son dernier mouvement, et la commande sur laquelle il a commencé.
+#[derive(Clone, Copy, Default)]
+struct Geste {
+    heure: f64,
+    commande: Option<Id>,
+    neuf: bool,
+    reste: f32,
+}
+
+/// Secondes sans molette qui séparent deux gestes.
+const PAUSE: f64 = 0.25;
+
+fn geste(ui: &Ui) -> Geste {
+    ui.data(|m| m.get_temp(Id::new("geste-molette"))).unwrap_or_default()
+}
+
+fn garde_geste(ui: &Ui, g: Geste) {
+    ui.data_mut(|m| m.insert_temp(Id::new("geste-molette"), g));
+}
+
+/// À appeler avant les commandes de l'onglet : retient quand un geste commence, et empêche
+/// l'onglet de défiler tant que le geste appartient à une commande.
+pub fn suit_molette(ui: &Ui) {
+    let (heure, delta) = ui.input(|i| (i.time, i.raw_scroll_delta.y));
+    let mut g = geste(ui);
+    g.neuf = delta != 0.0 && heure - g.heure > PAUSE;
+    if g.neuf {
+        g.commande = None;
+        g.reste = 0.0;
+    }
+    if delta != 0.0 {
+        g.heure = heure;
+    }
+    garde_geste(ui, g);
+    // un peu plus que la pause : egui étale le défilement sur les images suivantes
+    if g.commande.is_some() && heure - g.heure < PAUSE + 0.15 {
+        ui.ctx().input_mut(|i| i.smooth_scroll_delta.y = 0.0);
+    }
+}
+
+/// Crans faits à la molette sur cette commande : +1 vers le haut. Un cran de souris vaut 40 points ;
+/// le reste est oublié, sinon un cran sur trois compterait double.
+fn crans(ui: &Ui, rep: &Response) -> i32 {
+    const CRAN: f32 = 30.0;
+    let delta = ui.input(|i| i.raw_scroll_delta.y);
+    if delta == 0.0 || !rep.hovered() {
+        return 0;
+    }
+    let mut g = geste(ui);
+    if g.neuf {
+        g.commande = Some(rep.id);
+        ui.ctx().input_mut(|i| i.smooth_scroll_delta.y = 0.0);
+    }
+    if g.commande != Some(rep.id) {
+        return 0;
+    }
+    g.reste += delta;
+    let n = (g.reste / CRAN).trunc() as i32;
+    if n != 0 {
+        g.reste = 0.0;
+    }
+    garde_geste(ui, g);
+    n
+}
+
+/// Le nom pour les lecteurs d'écran, la bulle, la molette de la souris et les flèches du clavier. Rend les crans à faire.
 fn regle(ui: &Ui, mut rep: Response, g: &Reglage) -> (Response, i32) {
     rep = rep.on_hover_cursor(CursorIcon::Grab);
     if !rep.dragged() {
@@ -27,8 +93,9 @@ fn regle(ui: &Ui, mut rep: Response, g: &Reglage) -> (Response, i32) {
         w.current_text_value = Some(g.valeur.into());
         w
     });
+    let tournes = crans(ui, &rep);
     if !rep.has_focus() {
-        return (rep, 0);
+        return (rep, tournes);
     }
     let fleches = EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() };
     ui.memory_mut(|m| m.set_focus_lock_filter(rep.id, fleches));
@@ -36,7 +103,7 @@ fn regle(ui: &Ui, mut rep: Response, g: &Reglage) -> (Response, i32) {
         let n = |k| i.num_presses(k) as i32;
         n(Key::ArrowUp) + n(Key::ArrowRight) - n(Key::ArrowDown) - n(Key::ArrowLeft)
     });
-    (rep, pas)
+    (rep, tournes + pas)
 }
 
 fn contour_focus(ui: &Ui, pal: &Pal, rep: &Response, rayon: f32) {
@@ -57,67 +124,57 @@ fn glisse(ui: &Ui, id: Id, rep: &Response, pas: f32) -> i32 {
     n as i32
 }
 
-/// Commande rotative centrée en `c`, son nom au-dessus et sa valeur dessous.
-/// Avec `origine`, c'est une molette, qu'un double clic remet à cette position ;
-/// sans, un sélecteur à barrette, qu'un clic fait avancer. Rend la nouvelle position.
-pub fn rotative(ui: &Ui, pal: &Pal, c: Pos2, g: &Reglage, origine: Option<usize>) -> Option<usize> {
+/// Molette centrée en `c`, son nom au-dessus et sa valeur dessous.
+/// Un double clic la remet à `origine`. Rend la nouvelle position.
+pub fn molette(ui: &Ui, pal: &Pal, c: Pos2, g: &Reglage, origine: usize) -> Option<usize> {
     const RAYON: f32 = 21.0;
     const COURONNE: f32 = 29.0;
-    let id = ui.id().with(("rotative", g.cle));
+    let id = ui.id().with(("molette", g.cle));
     let dernier = g.rangs - 1;
     let zone = Rect::from_center_size(c, Vec2::splat(COURONNE * 2.0 + 4.0));
     let (rep, pas) = regle(ui, ui.interact(zone, id, Sense::click_and_drag()), g);
     let mut rang = g.rang.min(dernier) as i32 + pas + glisse(ui, id, &rep, (160.0 / dernier as f32).clamp(8.0, 36.0));
-    match origine {
-        Some(o) if rep.double_clicked() => rang = o as i32,
-        None if rep.clicked() => rang = (rang + 1) % g.rangs as i32,
-        _ => {}
+    if rep.double_clicked() {
+        rang = origine as i32;
     }
     let rang = rang.clamp(0, dernier as i32) as usize;
 
-    // un sélecteur n'ouvre que l'arc de ses choix, 60° entre deux
-    let arc = if origine.is_some() { 270.0 } else { 60.0 * dernier as f32 };
     let dir = |f: f32| {
-        let a = (f * arc - arc / 2.0 - 90.0).to_radians();
+        let a = (f * 270.0 - 225.0).to_radians();
         vec2(a.cos(), a.sin())
     };
     let p = ui.painter();
     for i in 0..g.rangs {
-        // la molette allume sa couronne comme celle du volume ; le sélecteur, un seul point
-        let (r, encre) = match origine {
-            Some(_) if i <= rang && rang > 0 => (1.9, pal.accent),
-            Some(_) => (1.4, pal.line),
-            None if i == rang => (2.4, pal.accent),
-            None => (1.7, pal.dim),
-        };
+        // la couronne s'allume comme celle du volume
+        let (r, encre) = if i <= rang && rang > 0 { (1.9, pal.accent) } else { (1.4, pal.line) };
         p.circle_filled(c + dir(i as f32 / dernier as f32) * COURONNE, r, encre);
     }
     let v = dir(ui.ctx().animate_value_with_time(id.with("angle"), rang as f32 / dernier as f32, 0.12));
     if !pal.dark {
         p.circle_filled(c + vec2(0.0, 2.0), RAYON, pal.key_shadow);
     }
-    if origine.is_some() {
-        p.circle_filled(c, RAYON, if rep.hovered() || rep.dragged() { pal.key_down } else { pal.key });
-        if pal.dark {
-            p.circle_stroke(c, RAYON, Stroke::new(1.0, pal.line));
-        }
-        p.line_segment([c + v * 7.0, c + v * 16.0], Stroke::new(3.0, pal.ink));
-    } else {
-        p.circle_filled(c, RAYON, pal.noir);
-        p.line_segment([c - v * 17.0, c + v * 17.0], Stroke::new(9.0, pal.trou));
-        p.line_segment([c + v * 8.0, c + v * 17.0], Stroke::new(2.4, pal.repere));
+    p.circle_filled(c, RAYON, if rep.hovered() || rep.dragged() { pal.key_down } else { pal.key });
+    if pal.dark {
+        p.circle_stroke(c, RAYON, Stroke::new(1.0, pal.line));
     }
+    p.line_segment([c + v * 7.0, c + v * 16.0], Stroke::new(3.0, pal.ink));
     caps_text(p, c - vec2(0.0, COURONNE + 17.0), g.nom, mono(corps::ETIQUETTE), pal.dim);
     caps_text(p, c + vec2(0.0, COURONNE + 14.0), g.valeur, mono(corps::ETIQUETTE), pal.ink);
     contour_focus(ui, pal, &rep, zone.width() / 2.0);
     (rang != g.rang).then_some(rang)
 }
 
-/// Curseur horizontal dont chaque position est une couleur. `trait_` est la couleur en cours, qui peut
-/// ne pas être dans la liste : la touche est alors posée sur la plus proche.
-/// Rend la position choisie, même si la touche y était déjà.
-pub fn curseur_couleurs(ui: &Ui, pal: &Pal, z: Rect, g: &Reglage, couleurs: &[Color32], trait_: Color32) -> Option<usize> {
+/// Curseur entre quelques choix, un point sous chacun : son nom au-dessus à gauche, le choix en cours à droite.
+/// Rend la nouvelle position.
+pub fn curseur_choix(ui: &Ui, pal: &Pal, z: Rect, g: &Reglage) -> Option<usize> {
     const TOUCHE: f32 = 24.0;
+    let p = ui.painter();
+    let y = z.top() + 7.0;
+    let v = p.text(pos2(z.right(), y), Align2::RIGHT_CENTER, g.valeur, mono(corps::ETIQUETTE), pal.ink);
+    // le nom cède la place si la fenêtre est étroite
+    let nom = super::elided(p, g.nom, mono(corps::ETIQUETTE), pal.dim, v.left() - z.left() - 8.0);
+    p.galley(pos2(z.left(), y - nom.size().y / 2.0), nom, pal.dim);
+    let z = Rect::from_min_max(pos2(z.left(), z.top() + 14.0), z.max);
     let id = ui.id().with(("curseur", g.cle));
     let dernier = g.rangs - 1;
     let y = z.top() + TOUCHE / 2.0 + 2.0;
@@ -132,13 +189,9 @@ pub fn curseur_couleurs(ui: &Ui, pal: &Pal, z: Rect, g: &Reglage, couleurs: &[Co
 
     let p = ui.painter();
     p.rect(Rect::from_min_max(pos2(z.left(), y - 2.0), pos2(z.right(), y + 2.0)), 2.0, pal.key_down, Stroke::new(1.0, pal.line));
-    for (i, c) in couleurs.iter().enumerate() {
-        let q = pos2(x(i), y + TOUCHE / 2.0 + 11.0);
-        p.circle_filled(q, 4.5, *c);
-        if i == 0 {
-            // la première est celle du thème
-            p.circle_stroke(q, 7.0, Stroke::new(1.0, pal.dim));
-        }
+    for i in 0..g.rangs {
+        let (r, encre) = if i == rang { (2.4, pal.accent) } else { (1.7, pal.dim) };
+        p.circle_filled(pos2(x(i), y + TOUCHE / 2.0 + 8.0), r, encre);
     }
     let t = Rect::from_center_size(pos2(x(rang), y), Vec2::splat(TOUCHE));
     if !pal.dark {
@@ -146,9 +199,9 @@ pub fn curseur_couleurs(ui: &Ui, pal: &Pal, z: Rect, g: &Reglage, couleurs: &[Co
     }
     let bord = if pal.dark { Stroke::new(1.0, pal.trou) } else { Stroke::NONE };
     p.rect(t, rond::PETIT, if rep.hovered() || rep.dragged() { pal.key_down } else { pal.key }, bord);
-    p.line_segment([t.center() - vec2(0.0, 7.0), t.center() + vec2(0.0, 7.0)], Stroke::new(3.0, trait_));
+    p.line_segment([t.center() - vec2(0.0, 7.0), t.center() + vec2(0.0, 7.0)], Stroke::new(3.0, pal.ink));
     contour_focus(ui, pal, &rep, rond::MOYEN);
-    (rang != g.rang || rep.clicked()).then_some(rang)
+    (rang != g.rang).then_some(rang)
 }
 
 /// Une ligne de réglage : son nom, son état, et l'interrupteur à droite, qui découvre un point d'accent.

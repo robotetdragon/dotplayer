@@ -1,7 +1,7 @@
 ---
 title: Compilation et installation
 date: 2026-12-18
-tags: [dotplayer, build, rust, mingw]
+tags: [oto-player, build, rust, mingw]
 icon: LiHammer
 sources: [Cargo.toml, build.rs, .cargo/config.toml, install.ps1, register-menu.ps1, packaging/build-msi.ps1, packaging/dotplayer.wxs, packaging/test-install.ps1]
 ---
@@ -60,7 +60,7 @@ Dans `%USERPROFILE%\.dotplayer-build`, hors de Nextcloud, sans droits administra
 | `signing\` | `dotplayer.pfx`, `dotplayer.cer`, `password.txt` | certificat auto-signé `CN=DotPlayer`, RSA 3072, valable jusqu'en 2036, empreinte `4770951B…C35D0664` |
 
 > [!IMPORTANT]
-> Le sujet du certificat (`CN=DotPlayer`) doit rester identique à l'éditeur déclaré dans les manifestes, sinon Windows refuse les paquets. La clé privée (`.pfx`) reste hors du dossier synchronisé : toute personne qui l'a peut signer des paquets acceptés par les machines où DotPlayer est installé.
+> Le sujet du certificat (`CN=DotPlayer`) doit rester identique à l'éditeur déclaré dans les manifestes, sinon Windows refuse les paquets. La clé privée (`.pfx`) reste hors du dossier synchronisé : toute personne qui l'a peut signer des paquets acceptés par les machines où Oto Player est installé.
 
 ## Publier une version
 
@@ -71,7 +71,7 @@ Le dépôt public est [github.com/robotetdragon/dotplayer](https://github.com/ro
 1. augmenter `version` dans `Cargo.toml` (elle donne aussi celle du MSI et des paquets) ;
 2. ajouter une section au [CHANGELOG](../CHANGELOG.md) ;
 3. `packaging\build-msi.ps1`, puis commit et push ;
-4. `gh release create v<version> dist\DotPlayer-<version>.msi --title "DotPlayer <version>" --notes-file <notes>` : le MSI devient téléchargeable depuis la page Releases. Le lien du README mène toujours à la dernière version.
+4. `gh release create v<version> dist\DotPlayer-<version>.msi --title "Oto Player <version>" --notes-file <notes>` : le MSI devient téléchargeable depuis la page Releases. Le lien du README mène toujours à la dernière version.
 
 Le dossier est sur un disque exFAT : git demande `safe.directory` pour ce chemin (`git config --global --add safe.directory D:/Nextcloud/Dot/dotplayer`).
 
@@ -81,7 +81,7 @@ Le dossier est sur un disque exFAT : git demande `safe.directory` pour ce chemin
 
 Étapes :
 
-1. arrête DotPlayer et le `dllhost` qui garde la DLL du menu chargée ;
+1. arrête Oto Player et le `dllhost` qui garde la DLL du menu chargée ;
 2. retire les paquets du menu Windows 11 ;
 3. copie l'exe et la DLL dans `dist\` et dans `%LOCALAPPDATA%\Programs\DotPlayer` ;
 4. lance `dotplayer.exe --register` depuis ce dossier (une fenêtre de confirmation s'affiche ; cliquer OK) ;

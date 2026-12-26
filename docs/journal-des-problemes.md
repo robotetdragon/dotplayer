@@ -1,7 +1,7 @@
 ---
 title: Journal des problèmes résolus
 date: 2026-12-18
-tags: [dotplayer, bugs, journal]
+tags: [oto-player, bugs, journal]
 icon: LiBug
 ---
 
@@ -50,7 +50,7 @@ Chaque entrée donne le symptôme, la cause, la correction et la façon dont ell
 - **Cause** : le disque D: est en exFAT, et Windows refuse d'y enregistrer un paquet.
 - **Correction** : installation dans `%LOCALAPPDATA%\Programs\DotPlayer` (NTFS).
 
-## Les deux actions regroupées dans un sous-menu « DotPlayer »
+## Les deux actions regroupées dans un sous-menu « Oto Player »
 
 - **Cause** : Windows 11 regroupe les commandes d'un même paquet.
 - **Correction** : un paquet par action.
@@ -88,7 +88,7 @@ Chaque entrée donne le symptôme, la cause, la correction et la façon dont ell
 
 ## Raccourci du menu Démarrer sans icône (MSI 0.2.0)
 
-**Symptôme** : DotPlayer apparaît dans « Récent » du menu Démarrer avec une icône de fichier blanc.
+**Symptôme** : Oto Player apparaît dans « Récent » du menu Démarrer avec une icône de fichier blanc.
 **Cause** : dans WiX, l'`Id` d'un élément `<Icon>` sert de nom au fichier copié dans `C:\Windows\Installer\{code produit}\`. Avec `Id="DotPlayerIcon"`, ce fichier n'avait pas d'extension et le shell ne savait pas le lire.
 **Correction** : `Id="dotplayer.ico"` (l'extension est obligatoire), MSI 0.2.1.
 
@@ -124,7 +124,7 @@ Related: [Moteur audio](moteur-audio.md), [YouTube](youtube.md), [Intégration W
 
 ## Plantage sur un fichier à 22 kHz
 
-- **Symptôme** : DotPlayer se ferme dès le début d'un morceau échantillonné à 22 050 Hz (code de sortie 101).
+- **Symptôme** : Oto Player se ferme dès le début d'un morceau échantillonné à 22 050 Hz (code de sortie 101).
 - **Cause** : le spectre répartit 24 bandes de 45 Hz à 15 kHz sur une FFT de 1024 points. Sous 30 kHz, les bandes du haut tombent au-delà de la moitié de la FFT, et l'indice de début dépassait celui de fin.
 - **Correction** : l'indice de début est calé entre 1 et la dernière case utile (`Spectrum::update`).
 - **Vérifié** : dossiers de WAV mono à 22 050 Hz joués dans la vraie fenêtre (`DOTPLAYER_ESSAI`).

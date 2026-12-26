@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/robotetdragon/dotplayer"
-description = "Entrées « Lire avec DotPlayer » du menu contextuel moderne de Windows 11 (IExplorerCommand)"
+description = "Entrées « Lire avec Oto Player » du menu contextuel moderne de Windows 11 (IExplorerCommand)"
 
 [lib]
 crate-type = ["cdylib"]

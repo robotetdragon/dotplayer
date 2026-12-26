@@ -1,7 +1,7 @@
 ---
 title: Moteur audio
 date: 2026-12-18
-tags: [dotplayer, audio, rodio, symphonia]
+tags: [oto-player, audio, rodio, symphonia]
 icon: LiAudioWaveform
 sources: [src/player.rs, src/decoder.rs]
 ---

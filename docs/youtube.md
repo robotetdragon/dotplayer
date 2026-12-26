@@ -1,7 +1,7 @@
 ---
 title: YouTube
 date: 2026-12-18
-tags: [dotplayer, youtube, yt-dlp]
+tags: [oto-player, youtube, yt-dlp]
 icon: LiYoutube
 sources: [src/youtube.rs, src/pipe_stream.rs]
 ---
@@ -36,11 +36,11 @@ yt-dlp [--no-js-runtimes] -f "bestaudio[acodec=opus]/bestaudio[ext=m4a]/bestaudi
 
 ## Mise à jour de yt-dlp
 
-YouTube change souvent, et un yt-dlp périmé est la première cause de panne. DotPlayer lance `yt-dlp -U` au démarrage si la dernière vérification date de plus de 7 jours (`ytdlp_checked` dans l'état sauvegardé). Le bouton METTRE À JOUR de l'onglet SYSTÈME fait la même chose à la demande ; le résultat (« À JOUR », « MIS À JOUR : version » ou l'erreur) s'affiche à côté.
+YouTube change souvent, et un yt-dlp périmé est la première cause de panne. Oto Player lance `yt-dlp -U` au démarrage si la dernière vérification date de plus de 7 jours (`ytdlp_checked` dans l'état sauvegardé). Le bouton METTRE À JOUR de l'onglet SYSTÈME fait la même chose à la demande ; le résultat (« À JOUR », « MIS À JOUR : version » ou l'erreur) s'affiche à côté.
 
 ## Rapidité : d'abord sans Deno
 
-Avec Deno présent, yt-dlp lance son solveur de défis JavaScript, ce qui ajoute environ 5 s. DotPlayer tente d'abord `--no-js-runtimes` (client « visionos », environ 3 s avant le premier son), et seulement en cas d'échec refait l'appel avec Deno. Le diagnostic `DOTPLAYER_DEBUG=1 dotplayer --probe <id>` montre la méthode utilisée et les temps.
+Avec Deno présent, yt-dlp lance son solveur de défis JavaScript, ce qui ajoute environ 5 s. Oto Player tente d'abord `--no-js-runtimes` (client « visionos », environ 3 s avant le premier son), et seulement en cas d'échec refait l'appel avec Deno. Le diagnostic `DOTPLAYER_DEBUG=1 dotplayer --probe <id>` montre la méthode utilisée et les temps.
 
 Temps mesurés le 2026-12-18 :
 

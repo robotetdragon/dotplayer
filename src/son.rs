@@ -1,4 +1,4 @@
-//! Les clics des commandes de l'onglet SYSTÈME, fabriqués par calcul. Les mêmes que dans DotReader (`src/son.rs`).
+//! Les clics des commandes de l'onglet SYSTÈME, fabriqués par calcul. Les mêmes que dans Oto Reader (`src/son.rs`).
 
 use std::f32::consts::TAU;
 

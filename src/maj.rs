@@ -1,7 +1,7 @@
 //! Mise à jour en un clic : chercher la dernière version publiée, vérifier la signature de son MSI, l'installer.
 //!
 //! Le programme ouvert ne peut pas se remplacer lui-même. Il lance une copie de lui, qui attend sa fermeture,
-//! revérifie le fichier, lance Windows Installer, puis rouvre DotPlayer.
+//! revérifie le fichier, lance Windows Installer, puis rouvre Oto Player.
 
 use crate::langue::tr;
 use std::ffi::OsStr;
@@ -17,7 +17,7 @@ use std::time::Duration;
 
 const VERSIONS: &str = "https://api.github.com/repos/robotetdragon/dotplayer/releases/latest";
 const FICHIERS: &str = "https://github.com/robotetdragon/dotplayer/releases/download/";
-/// Le certificat public de DotPlayer : seul un MSI signé par lui est installé.
+/// Le certificat public d'Oto Player : seul un MSI signé par lui est installé.
 const CERTIFICAT: &[u8] = include_bytes!("../packaging/dotplayer-public.der");
 const COPIE: &str = "--mise-a-jour";
 pub const FAITE: &str = "--a-jour";
@@ -93,7 +93,7 @@ fn dossier() -> PathBuf {
 
 /// Retire ce qu'une mise à jour précédente a laissé.
 pub fn menage() {
-    // la copie vient peut-être de rouvrir DotPlayer et finit de se fermer
+    // la copie vient peut-être de rouvrir Oto Player et finit de se fermer
     for _ in 0..5 {
         if !dossier().exists() || std::fs::remove_dir_all(dossier()).is_ok() {
             return;

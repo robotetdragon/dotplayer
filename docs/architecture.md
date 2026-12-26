@@ -1,7 +1,7 @@
 ---
 title: Architecture
 date: 2026-12-18
-tags: [dotplayer, architecture]
+tags: [oto-player, architecture]
 icon: LiNetwork
 sources: [src/main.rs, src/app.rs, src/library.rs]
 ---
@@ -32,7 +32,7 @@ Un seul exécutable `dotplayer.exe` (Rust, egui/eframe), plus une DLL `dotplayer
 | `src/essai.rs` | Pilotage de la fenêtre pour les essais, absent de la version finale |
 | `src/icon.rs` | Icône dessinée par code, partagée avec `build.rs` |
 | `src/dotmatrix.rs` | Police 5×7 en points, texte défilant |
-| `src/theme.rs` | Palettes Clair / Sombre / Phosphore, couleur d'accent, polices Windows |
+| `src/theme.rs` | Palettes Clair / Sombre / Phosphore, polices Windows |
 | `build.rs` | Intègre l'icône dans l'exe (ressource Windows via `windres`) |
 | `shellext/` | Crate séparé : la DLL `IExplorerCommand` du menu Windows 11 |
 | `packaging/` | Installateur MSI : source WiX, script de construction et de signature, script de test |
@@ -62,6 +62,6 @@ Un nouveau `Sink` par morceau évite les problèmes de position et d'état de ro
 
 ## Persistance
 
-eframe enregistre toutes les 15 s et à la fermeture (`Saved` dans `app.rs`) : la file, l'index courant, le volume, le thème et l'accent, les modes aléatoire et répétition, le mini-lecteur, la visualisation de l'écran (`viz`), la position et la taille du lecteur complet (`win`), les raccourcis globaux, la date de la dernière vérification de yt-dlp et l'option « fermer dans la zone de notification ». Les nouveaux champs ont une valeur par défaut (`#[serde(default)]`) pour relire les anciennes sauvegardes.
+eframe enregistre toutes les 15 s et à la fermeture (`Saved` dans `app.rs`) : la file, l'index courant, le volume, le thème, les modes aléatoire et répétition, le mini-lecteur, la visualisation de l'écran (`viz`), la position et la taille du lecteur complet (`win`), les raccourcis globaux, la date de la dernière vérification de yt-dlp et l'option « fermer dans la zone de notification ». Les nouveaux champs ont une valeur par défaut (`#[serde(default)]`) pour relire les anciennes sauvegardes.
 
 Related: [Moteur audio](moteur-audio.md), [YouTube](youtube.md), [Intégration Windows](integration-windows.md), [Interface](interface.md)

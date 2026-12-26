@@ -81,10 +81,10 @@ impl IExplorerCommand_Impl for Command_Impl {
         // langue de Windows : 10 octets de poids faible de son identifiant
         let langue = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() } & 0x3FF;
         let (lire, ajouter) = match langue {
-            0x0C => ("Lire avec DotPlayer", "Ajouter à la file DotPlayer"),
-            0x0A => ("Reproducir con DotPlayer", "Añadir a la cola de DotPlayer"),
-            0x07 => ("Mit DotPlayer abspielen", "Zur DotPlayer-Liste hinzufügen"),
-            _ => ("Play with DotPlayer", "Add to DotPlayer queue"),
+            0x0C => ("Lire avec Oto Player", "Ajouter à la file Oto Player"),
+            0x0A => ("Reproducir con Oto Player", "Añadir a la cola de Oto Player"),
+            0x07 => ("Mit Oto Player abspielen", "Zur Oto-Player-Liste hinzufügen"),
+            _ => ("Play with Oto Player", "Add to Oto Player queue"),
         };
         dup(if self.enqueue { ajouter } else { lire })
     }

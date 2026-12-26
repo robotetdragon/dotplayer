@@ -1,7 +1,7 @@
 ---
 title: Intégration Windows
 date: 2026-12-18
-tags: [dotplayer, windows, explorateur, registre, msix]
+tags: [oto-player, windows, explorateur, registre, msix]
 icon: LiMonitor
 sources: [src/os.rs, src/taskbar.rs, src/icon.rs, shellext/src/lib.rs]
 ---
@@ -10,7 +10,7 @@ sources: [src/os.rs, src/taskbar.rs, src/icon.rs, shellext/src/lib.rs]
 
 ## Menu clic droit classique
 
-`dotplayer.exe --register` (ou SYSTÈME → INSTALLER) écrit sous `HKCU\Software\Classes` le verbe « Lire avec DotPlayer » (`"exe" "%1"`) :
+`dotplayer.exe --register` (ou SYSTÈME → INSTALLER) écrit sous `HKCU\Software\Classes` le verbe « Lire avec Oto Player » (`"exe" "%1"`) :
 
 - `Directory\shell`, `Drive\shell`, `SystemFileAssociations\audio\shell` et `Directory\Background\shell` (`%V`) ;
 - `Applications\dotplayer.exe` : entrée « Ouvrir avec » avec la liste des extensions prises en charge.
@@ -49,7 +49,7 @@ souvlaki branche la fenêtre sur les System Media Transport Controls : touches m
 ## Barre des tâches
 
 - **Boutons de miniature** (`ITaskbarList3::ThumbBarAddButtons`) : précédent, lecture/pause, suivant, icônes claires ou sombres selon le thème de Windows. Les clics arrivent en `WM_COMMAND`, interceptés en sous-classant la fenêtre de winit (`SetWindowSubclass`). Les boutons sont remis en place après le message `TaskbarButtonCreated`.
-- **Titre** de la fenêtre : « titre — DotPlayer ».
+- **Titre** de la fenêtre : « titre — Oto Player ».
 - **Icône** (`src/icon.rs`, dessinée par code) : boîtier gris clair, écran noir arrondi, gros point orange au centre et couronne de points éteints (omise sous 32 px). Intégrée à l'exe par `build.rs` et appliquée par `WM_SETICON`. L'icône passée par winit avait un masque de transparence faux (un octet par pixel au lieu d'un bit), d'où des coins noirs.
 
 ## Zone de notification
@@ -57,8 +57,8 @@ souvlaki branche la fenêtre sur les System Media Transport Controls : touches m
 Icône créée avec `Shell_NotifyIconW`, et recréée après le message `TaskbarCreated`, quand l'Explorateur redémarre.
 
 - Clic gauche : afficher ou cacher la fenêtre.
-- Clic droit : menu avec le titre en cours, Lecture/Pause, Suivant, Précédent, Afficher DotPlayer et Quitter.
-- Clic droit sur l'icône de la **barre des tâches** : Windows y met « Fermer la fenêtre », qui range DotPlayer dans la zone de notification. `taskbar::menu_de_la_barre` ajoute « Quitter DotPlayer » (`ICustomDestinationList`), qui lance `dotplayer.exe --quit` ; l'instance ouverte, prévenue par le canal de l'instance unique, se ferme vraiment.
+- Clic droit : menu avec le titre en cours, Lecture/Pause, Suivant, Précédent, Afficher Oto Player et Quitter.
+- Clic droit sur l'icône de la **barre des tâches** : Windows y met « Fermer la fenêtre », qui range Oto Player dans la zone de notification. `taskbar::menu_de_la_barre` ajoute « Quitter Oto Player » (`ICustomDestinationList`), qui lance `dotplayer.exe --quit` ; l'instance ouverte, prévenue par le canal de l'instance unique, se ferme vraiment.
 - Infobulle : « titre — artiste ».
 - ✕ et Alt+F4 envoient dans la zone de notification ; c'est une option de l'onglet SYSTÈME, activée par défaut.
 

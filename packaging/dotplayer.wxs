@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Installateur MSI de DotPlayer (WiX 5). Construit par packaging/build-msi.ps1.
+  Installateur MSI d'Oto Player (WiX 5). Construit par packaging/build-msi.ps1.
 
   Installe dans Program Files (droits administrateur demandés une fois), puis :
   1. approuve le certificat de signature des paquets (magasin « Personnes autorisées »
@@ -14,16 +14,16 @@
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
-  <Package Name="DotPlayer"
-           Manufacturer="DotPlayer"
+  <Package Name="Oto Player"
+           Manufacturer="Oto Player"
            Version="$(var.Version)"
            UpgradeCode="e93ffbc3-abb4-47ba-b488-dd30142ee89f"
            Scope="perMachine"
            Language="1036"
            Codepage="1252"
            Compressed="yes">
-    <SummaryInformation Description="DotPlayer — lecteur de musique" />
-    <MajorUpgrade DowngradeErrorMessage="Une version plus récente de DotPlayer est déjà installée." />
+    <SummaryInformation Description="Oto Player — lecteur de musique" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente d'Oto Player est déjà installée." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="dotplayer.ico" SourceFile="$(var.Stage)\dotplayer.ico" />
@@ -40,7 +40,7 @@
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
       <Component>
         <File Id="DotPlayerExe" Source="$(var.Stage)\dotplayer.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="DotPlayer"
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Oto Player"
                     Description="Lecteur de musique" WorkingDirectory="INSTALLFOLDER"
                     Icon="dotplayer.ico" Advertise="yes" />
         </File>
@@ -59,7 +59,7 @@
       </Component>
     </ComponentGroup>
 
-    <Feature Id="Main" Title="DotPlayer">
+    <Feature Id="Main" Title="Oto Player">
       <ComponentGroupRef Id="AppFiles" />
     </Feature>
 

@@ -1,6 +1,15 @@
 # Changelog
 
-Toutes les évolutions notables de DotPlayer. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
+Toutes les évolutions notables d'Oto Player, appelé DotPlayer jusqu'à la 0.5.0. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
+
+## [Non publié]
+
+### Modifié
+- DotPlayer s'appelle maintenant Oto Player. La file, les réglages et la mise à jour en un clic ne changent pas.
+- Onglet SYSTÈME : le thème et la langue se choisissent avec des curseurs. La molette de la souris règle la commande survolée.
+
+### Retiré
+- Le choix de la couleur d'accent : elle suit toujours le thème.
 
 ## [0.5.0] - 2026-12-24
 

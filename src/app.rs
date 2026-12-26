@@ -66,8 +66,6 @@ struct Saved {
     #[serde(default)]
     theme: Option<usize>,
     #[serde(default)]
-    accent: Option<[u8; 3]>,
-    #[serde(default)]
     mini: bool,
     /// dernière vérification de mise à jour de yt-dlp (secondes Unix)
     #[serde(default)]
@@ -137,7 +135,6 @@ enum Act {
     Shuffle,
     Repeat,
     Theme(usize),
-    Accent(Option<[u8; 3]>),
     Register(bool),
     CloseToTray,
     VolumeSons(u8),
@@ -217,7 +214,6 @@ pub struct App {
     repeat: Repeat,
     dark: bool,
     theme: usize,
-    accent: Option<[u8; 3]>,
     mini: bool,
     full_size: Option<egui::Vec2>,
     /// rouvrir en mini-lecteur (état sauvegardé), appliqué à la première frame
@@ -400,7 +396,6 @@ impl App {
             repeat: Repeat::Off,
             dark: false,
             theme: 0,
-            accent: None,
             mini: false,
             full_size: None,
             start_mini: false,
@@ -468,7 +463,6 @@ impl App {
             app.player.set_volume(s.volume);
             app.dark = s.dark;
             app.theme = s.theme.unwrap_or(if s.dark { 1 } else { 0 });
-            app.accent = s.accent;
             app.start_mini = s.mini;
             app.ytdlp_checked = s.ytdlp_checked;
             if let Some([x, y, w, h]) = s.win.filter(|g| g[2] >= 360.0 && g[3] >= 560.0 && g[0] > -200.0 && g[1] > -50.0) {
@@ -499,7 +493,7 @@ impl App {
         }
         for a in std::env::args() {
             match a.as_str() {
-                maj::FAITE => app.toast(f!("DOTPLAYER {} EST INSTALLÉ", env!("CARGO_PKG_VERSION")), false),
+                maj::FAITE => app.toast(f!("OTO PLAYER {} EST INSTALLÉ", env!("CARGO_PKG_VERSION")), false),
                 maj::RATEE => app.toast(tr("LA MISE À JOUR N'A PAS ÉTÉ INSTALLÉE"), true),
                 _ => {}
             }
@@ -540,7 +534,7 @@ impl App {
     }
 
     fn pal(&self) -> Pal {
-        theme::palette(self.theme, self.accent)
+        theme::palette(self.theme)
     }
 
     fn rand(&mut self) -> u64 {
@@ -1245,10 +1239,6 @@ impl App {
                     self.dark = i != 0;
                     theme::apply(ctx, &self.pal());
                 }
-                Act::Accent(a) => {
-                    self.accent = a;
-                    theme::apply(ctx, &self.pal());
-                }
                 Act::Register(on) => {
                     let r = if on { os::register().map(Some) } else { os::unregister().map(|_| None) };
                     match r {
@@ -1310,7 +1300,7 @@ impl App {
         }
         let p = ui.painter();
         p.circle_filled(pos2(rect.left() + 4.0, rect.center().y), 4.0, pal.accent);
-        p.text(pos2(rect.left() + 16.0, rect.center().y), Align2::LEFT_CENTER, "DOTPLAYER", mono(corps::ETIQUETTE), pal.ink);
+        p.text(pos2(rect.left() + 16.0, rect.center().y), Align2::LEFT_CENTER, "OTO PLAYER", mono(corps::ETIQUETTE), pal.ink);
         if let Some(m) = &self.maj {
             let t = if m.en_cours { tr("TÉLÉCHARGEMENT…").into() } else { f!("METTRE À JOUR : {}", m.neuve.version) };
             let g = p.layout_no_wrap(t, mono(corps::ETIQUETTE), pal.on_accent);
@@ -1319,7 +1309,7 @@ impl App {
             p.galley(z.center() - g.size() / 2.0, g, pal.on_accent);
             let r = ui.interact(z, ui.id().with("maj"), Sense::click());
             r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tr("METTRE À JOUR")));
-            if r.on_hover_text(tr("Télécharge la nouvelle version, l'installe et rouvre DotPlayer")).clicked() {
+            if r.on_hover_text(tr("Télécharge la nouvelle version, l'installe et rouvre Oto Player")).clicked() {
                 acts.push(Act::MetAJour);
             }
         } else {
@@ -1428,7 +1418,7 @@ impl App {
         let tp = 4.0;
         let mut y = inner.top() + 7.0 * sp + 12.0;
         let title_rect = Rect::from_min_size(pos2(inner.left(), y), vec2(inner.width(), 7.0 * tp));
-        let title = track.map(|t| t.title.clone()).unwrap_or_else(|| "DOTPLAYER".into());
+        let title = track.map(|t| t.title.clone()).unwrap_or_else(|| "OTO PLAYER".into());
         dm::draw_grid(&p, title_rect, tp, pal.dot_off);
         if dm::coverage(&title) >= 0.6 {
             dm::marquee(&p, title_rect, &title, tp, pal.dot_on, t);
@@ -1864,7 +1854,7 @@ impl App {
             let pitch = 5.0;
             let w = dm::text_cols(txt) as f32 * pitch;
             dm::draw_text(p, pos2(rect.center().x - w / 2.0, rect.top() + 40.0), txt, pitch, pal.line);
-            for (i, l) in [tr("Clic droit sur un dossier → « Lire avec DotPlayer »"), tr("ou glisse des dossiers / fichiers ici"), tr("ou cherche sur YouTube")].iter().enumerate() {
+            for (i, l) in [tr("Clic droit sur un dossier → « Lire avec Oto Player »"), tr("ou glisse des dossiers / fichiers ici"), tr("ou cherche sur YouTube")].iter().enumerate() {
                 p.text(pos2(rect.center().x, rect.top() + 100.0 + i as f32 * 20.0), Align2::CENTER_TOP, *l, sans(corps::NOTE), pal.dim);
             }
             return;
@@ -2075,7 +2065,7 @@ impl App {
             ui.add_space(20.0);
             ui.label(egui::RichText::new(tr("YT-DLP INTROUVABLE")).font(mono(corps::NOTE)).color(pal.accent_texte));
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(tr("Installe-le puis relance DotPlayer :")).color(pal.dim));
+            ui.label(egui::RichText::new(tr("Installe-le puis relance Oto Player :")).color(pal.dim));
             ui.label(egui::RichText::new("winget install yt-dlp.yt-dlp DenoLand.Deno").font(mono(corps::NOTE)));
             ui.label(egui::RichText::new(tr("(ou place yt-dlp.exe à côté de dotplayer.exe)")).color(pal.dim).small());
             return;
@@ -2169,53 +2159,39 @@ impl App {
                 ui.add_space(4.0);
             };
 
-            // la console : thème, langue et volume des clics
+            commandes::suit_molette(ui);
+            // la console : thème et langue en curseurs, l'un sous l'autre ; à droite, le volume des clics
+            ui.add_space(6.0);
             let (z, _) = ui.allocate_exact_size(vec2(ui.available_width(), 118.0), Sense::hover());
-            let place = |i: usize| pos2(z.left() + z.width() * (i as f32 + 0.5) / 3.0, z.top() + 62.0);
-            let suivant = tr("un clic passe au choix suivant");
+            let droite = z.right() - z.width() / 6.0;
+            let ligne = |i: usize| Rect::from_min_size(z.min + vec2(0.0, i as f32 * 60.0 + 2.0), vec2(z.width() * 2.0 / 3.0 - 14.0, 54.0));
+            let aide = tr("glisser, cliquer sur un point ou tourner la molette");
             let i = self.theme.min(2);
-            let g = Reglage { cle: "theme", nom: tr("THÈME"), valeur: tr(theme::THEMES[i].0), bulle: suivant, rang: i, rangs: theme::THEMES.len() };
-            if let Some(n) = commandes::rotative(ui, &pal, place(0), &g, None) {
+            let g = Reglage { cle: "theme", nom: tr("THÈME"), valeur: tr(theme::THEMES[i].0), bulle: aide, rang: i, rangs: theme::THEMES.len() };
+            if let Some(n) = commandes::curseur_choix(ui, &pal, ligne(0), &g) {
                 self.son(Son::Position);
                 acts.push(Act::Theme(n));
             }
             let i = Langue::TOUTES.iter().position(|x| x.0 == langue::courante()).unwrap_or(0);
-            let g = Reglage { cle: "langue", nom: tr("LANGUE"), valeur: &Langue::TOUTES[i].1.to_uppercase(), bulle: suivant, rang: i, rangs: Langue::TOUTES.len() };
-            if let Some(n) = commandes::rotative(ui, &pal, place(1), &g, None) {
+            let g = Reglage { cle: "langue", nom: tr("LANGUE"), valeur: &Langue::TOUTES[i].1.to_uppercase(), bulle: aide, rang: i, rangs: Langue::TOUTES.len() };
+            if let Some(n) = commandes::curseur_choix(ui, &pal, ligne(1), &g) {
                 self.son(Son::Position);
                 acts.push(Act::Langue(Langue::TOUTES[n].0));
             }
             let v = self.volume_sons;
             let valeur = if v == 0 { tr("COUPÉS").to_string() } else { format!("{} %", v as u32 * 10) };
-            let g = Reglage { cle: "clics", nom: tr("CLICS"), valeur: &valeur, bulle: tr("volume des clics de cet onglet · glisser · double-clic : volume d'origine"), rang: v as usize, rangs: 11 };
-            if let Some(n) = commandes::rotative(ui, &pal, place(2), &g, Some(volume_sons() as usize)) {
+            let g = Reglage { cle: "clics", nom: tr("CLICS"), valeur: &valeur, bulle: tr("volume des clics de cet onglet · glisser ou tourner la molette · double-clic : volume d'origine"), rang: v as usize, rangs: 11 };
+            if let Some(n) = commandes::molette(ui, &pal, pos2(droite, z.top() + 62.0), &g, volume_sons() as usize) {
                 acts.push(Act::VolumeSons(n as u8));
             }
 
-            section(ui, tr("COULEUR D'ACCENT"), if self.accent.is_some() { tr("PERSONNALISÉE") } else { tr("DU THÈME") }, true);
-            let base = theme::THEMES[self.theme.min(2)].1.accent;
-            let mut choix = vec![base];
-            choix.extend(theme::ACCENTS.map(|c| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)));
-            let rgb = |c: Color32| [c.r(), c.g(), c.b()];
-            // une couleur libre gardée d'une ancienne version n'a pas de cran : la touche se pose sur la plus proche
-            let ecart = |c: Color32, a: [u8; 3]| rgb(c).iter().zip(a).map(|(x, y)| (*x as i32 - y as i32).pow(2)).sum::<i32>();
-            let rang = self.accent.map_or(0, |a| (1..choix.len()).min_by_key(|&i| ecart(choix[i], a)).unwrap_or(0));
-            let (z, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
-            let g = Reglage { cle: "accent", nom: tr("COULEUR D'ACCENT"), valeur: &format!("#{:02X}{:02X}{:02X}", pal.accent.r(), pal.accent.g(), pal.accent.b()), bulle: tr("le premier cran suit le thème"), rang, rangs: choix.len() };
-            if let Some(n) = commandes::curseur_couleurs(ui, &pal, z, &g, &choix, pal.accent) {
-                let neuf = (n > 0).then(|| rgb(choix[n]));
-                if neuf != self.accent {
-                    self.son(Son::Cran(n as f32 / (choix.len() - 1) as f32));
-                    acts.push(Act::Accent(neuf));
-                }
-            }
             ui.add_space(6.0);
 
             if commandes::bascule(ui, &pal, tr("MENU CLIC DROIT EXPLORATEUR"), if self.registered { tr("ACTIF") } else { tr("INACTIF") }, self.registered) {
                 self.son(Son::Position);
                 acts.push(Act::Register(!self.registered));
             }
-            note(ui, tr("Ajoute « Lire avec DotPlayer » sur les dossiers, lecteurs et fichiers audio, plus « Ouvrir avec ». Windows 11 : sous « Afficher plus d'options » (Maj+F10)."));
+            note(ui, tr("Ajoute « Lire avec Oto Player » sur les dossiers, lecteurs et fichiers audio, plus « Ouvrir avec ». Windows 11 : sous « Afficher plus d'options » (Maj+F10)."));
             if commandes::bascule(ui, &pal, tr("✕ FERME DANS LA ZONE DE NOTIFICATION"), if self.close_to_tray { tr("OUI") } else { tr("NON") }, self.close_to_tray) {
                 self.son(Son::Position);
                 acts.push(Act::CloseToTray);
@@ -2256,7 +2232,7 @@ impl App {
 
             let n_ok = self.hk_ok.iter().filter(|x| **x).count();
             section(ui, tr("RACCOURCIS GLOBAUX"), &f!("{} ACTIFS", n_ok), n_ok > 0);
-            ui.label(egui::RichText::new(tr("Fonctionnent même quand DotPlayer est en arrière-plan. Clic sur une combinaison puis appuie sur la nouvelle (Ctrl ou Alt obligatoire) ; Échap annule.")).color(pal.dim).small());
+            ui.label(egui::RichText::new(tr("Fonctionnent même quand Oto Player est en arrière-plan. Clic sur une combinaison puis appuie sur la nouvelle (Ctrl ou Alt obligatoire) ; Échap annule.")).color(pal.dim).small());
             for (i, name) in crate::hotkeys::ACTIONS.iter().enumerate() {
                 ui.horizontal(|ui| {
                     ui.add_sized([130.0, 24.0], egui::Label::new(egui::RichText::new(tr(name)).color(pal.ink).small()).truncate());
@@ -2439,7 +2415,6 @@ impl eframe::App for App {
             volume: self.player.volume,
             dark: self.dark,
             theme: Some(self.theme),
-            accent: self.accent,
             mini: self.mini,
             ytdlp_checked: self.ytdlp_checked,
             win: self.win,

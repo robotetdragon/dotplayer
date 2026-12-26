@@ -53,13 +53,13 @@ unsafe fn tray_menu(hwnd: HWND) {
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let (title, playing) = TRAY_INFO.lock().map(|g| g.clone()).unwrap_or_default();
     let items: [(u32, MENU_ITEM_FLAGS, String); 8] = [
-        (0, MF_STRING | MF_GRAYED, if title.is_empty() { "DotPlayer".into() } else { title.chars().take(60).collect() }),
+        (0, MF_STRING | MF_GRAYED, if title.is_empty() { "Oto Player".into() } else { title.chars().take(60).collect() }),
         (0, MF_SEPARATOR, String::new()),
         (2, MF_STRING, if playing { tr("Pause").into() } else { tr("Lecture").into() }),
         (3, MF_STRING, tr("Suivant").into()),
         (1, MF_STRING, tr("Précédent").into()),
         (0, MF_SEPARATOR, String::new()),
-        (4, MF_STRING, tr("Afficher DotPlayer").into()),
+        (4, MF_STRING, tr("Afficher Oto Player").into()),
         (5, MF_STRING, tr("Quitter").into()),
     ];
     for (id, flags, text) in &items {
@@ -138,13 +138,13 @@ fn emit_repaint() {
     }
 }
 
-/// Ajoute « Quitter DotPlayer » au clic droit de l'icône dans la barre des tâches : « Fermer la
-/// fenêtre », que Windows y met, range seulement DotPlayer dans la zone de notification.
+/// Ajoute « Quitter Oto Player » au clic droit de l'icône dans la barre des tâches : « Fermer la
+/// fenêtre », que Windows y met, range seulement Oto Player dans la zone de notification.
 /// L'entrée relance l'exe avec --quit, qui prévient l'instance ouverte. Sur un fil à part :
 /// Windows écrit la liste sur le disque.
 pub fn menu_de_la_barre() {
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
-    let titre = tr("Quitter DotPlayer");
+    let titre = tr("Quitter Oto Player");
     std::thread::spawn(move || unsafe {
         if CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok() {
             if let Err(e) = ecrit_menu(titre) {
@@ -353,7 +353,7 @@ impl Thumb {
             hIcon: self.tray_icon,
             ..Default::default()
         };
-        let tip = if self.tray_tip.is_empty() { "DotPlayer".to_string() } else { self.tray_tip.clone() };
+        let tip = if self.tray_tip.is_empty() { "Oto Player".to_string() } else { self.tray_tip.clone() };
         for (i, c) in tip.encode_utf16().take(127).enumerate() {
             n.szTip[i] = c;
         }

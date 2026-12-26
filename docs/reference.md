@@ -1,7 +1,7 @@
 ---
 title: "Référence : arguments, fichiers, registre"
-date: 2026-12-18
-tags: [dotplayer, reference]
+date: 2026-12-26
+tags: [oto-player, reference]
 aliases: [Référence]
 icon: LiListTree
 sources: [src/main.rs, src/os.rs, src/library.rs, src/maj.rs]
@@ -28,6 +28,18 @@ sources: [src/main.rs, src/os.rs, src/library.rs, src/maj.rs]
 
 Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et la méthode utilisée ; `DOTPLAYER_YT_FORMAT` remplace le sélecteur de format YouTube. Celles des essais de mise à jour sont dans [Mise à jour en un clic](mise-a-jour.md#essayer-sans-publier).
 
+## Ancien nom
+
+Oto Player s'appelait DotPlayer jusqu'au 26 décembre 2026. Seul le nom affiché a changé (`os::APP`). Les identifiants gardent l'ancien, parce que les versions installées et Windows les cherchent sous ce nom :
+
+| Gardé | Ce qui casserait |
+|---|---|
+| `DotPlayer-<version>.msi`, dépôt `robotetdragon/dotplayer` | la mise à jour en un clic des versions installées |
+| certificat `CN=DotPlayer` | la vérification de signature |
+| `%APPDATA%\DotPlayer` (`os::DONNEES`) | la file et les réglages seraient perdus |
+| `DotPlayer.Play`, `DotPlayer.ShellExt` | des entrées en double au clic droit |
+| `dotplayer.exe`, `C:\Program Files\DotPlayer`, variables `DOTPLAYER_…` | les associations de fichiers et les scripts |
+
 ## Emplacements
 
 | Quoi | Où |
@@ -51,7 +63,7 @@ Variables d'environnement : `DOTPLAYER_DEBUG=1` affiche les temps de yt-dlp et l
 
 | Paquet | Verbe | CLSID |
 |---|---|---|
-| `DotPlayer.ShellExt` | Lire avec DotPlayer | `285928b6-cc16-4015-9123-b8cf6be44d7e` |
+| `DotPlayer.ShellExt` | Lire avec Oto Player | `285928b6-cc16-4015-9123-b8cf6be44d7e` |
 
 Éditeur du paquet : `CN=DotPlayer`. Signés (MSI) ou non signés en mode développeur (`install.ps1`).
 

@@ -1,7 +1,7 @@
 ---
 title: Interface
-date: 2026-12-18
-tags: [dotplayer, ui, design, egui]
+date: 2026-12-26
+tags: [oto-player, ui, design, egui]
 icon: LiPalette
 sources: [src/app.rs, src/app/bobines.rs, src/app/visu.rs, src/app/icones.rs, src/liste.rs, src/theme.rs, src/dotmatrix.rs, src/hotkeys.rs]
 ---
@@ -18,7 +18,7 @@ Un « appareil » plutôt qu'une fenêtre d'application. Le code et les visuels 
 | **SOMBRE** | noir, touches arrondies cerclées d'un trait fin | rouge `#D71921` | noir, points blancs |
 | **PHOSPHORE** (sombre) | ardoise `#1B211E`, touches arrondies cerclées d'un trait fin | vert `#3DDC84` | noir, points vert phosphore `#8CFFAE` |
 
-La **couleur d'accent** peut remplacer celle du thème (onglet SYSTÈME) : 7 teintes proposées. Le texte posé sur l'accent passe en noir quand l'accent est clair. Thème et accent sont sauvegardés (`theme`, `accent`).
+L'accent suit toujours le thème, qui est sauvegardé (`theme`). Son réglage a été retiré le 26 décembre 2026 ; un accent choisi dans une ancienne version est ignoré.
 
 Polices chargées depuis `C:\Windows\Fonts` :
 - Bahnschrift (proche du DIN) pour le texte ;
@@ -27,7 +27,7 @@ Polices chargées depuis `C:\Windows\Fonts` :
 
 ## Design system
 
-DotPlayer et DotReader partagent les mêmes gris, mesures et icônes ; chacun garde son accent. Les valeurs sont dans `src/theme.rs` : `corps` (tailles de texte), `rond` (arrondis) et `TRAIT` (épaisseur des icônes). Leur référence est Dot, le design system : ses sources sont dans le dossier voisin `../design-system`, et sa page `apercu-visuel.html` montre tout. Après un changement, la refaire avec `python ../design-system/page.py`.
+Oto Player et Oto Reader partagent les mêmes gris, mesures et icônes ; chacun garde son accent. Les valeurs sont dans `src/theme.rs` : `corps` (tailles de texte), `rond` (arrondis) et `TRAIT` (épaisseur des icônes). Leur référence est Oto Design, le design system : ses sources sont dans le dossier voisin `../design-system`, et sa page `apercu-visuel.html` montre tout. Après un changement, la refaire avec `python ../design-system/page.py`.
 
 | Jeton | Valeurs |
 |---|---|
@@ -35,14 +35,14 @@ DotPlayer et DotReader partagent les mêmes gris, mesures et icônes ; chacun ga
 | `rond` | PETIT 6, MOYEN 9, TOUCHE 12, PANNEAU 14 |
 | `TRAIT` | 1,6 px, bouts droits |
 
-- L'accent vif colore les touches et les repères. Pour écrire sur le boîtier, prendre `accent_texte`, que `palette` calcule parce que l'accent peut changer.
-- Tout texte garde un contraste d'au moins 4,5 avec le boîtier, vérifié par le test `contrastes` pour chaque thème et chaque accent proposé.
+- L'accent vif colore les touches et les repères. Pour écrire sur le boîtier, prendre `accent_texte`, que `palette` calcule.
+- Tout texte garde un contraste d'au moins 4,5 avec le boîtier, vérifié par le test `contrastes` pour chaque thème.
 
 ## Structure de la fenêtre
 
 Fenêtre sans bordure système, 440 × 780 px par défaut, 360 × 560 au minimum. On l'agrandit par la poignée en bas à droite, ou en saisissant son bord gauche ou droit. De haut en bas :
 
-1. **Barre de titre** maison : point d'accent, « DOTPLAYER », boutons réduire et fermer. On la saisit pour déplacer la fenêtre.
+1. **Barre de titre** maison : point d'accent, « OTO PLAYER », boutons réduire et fermer. On la saisit pour déplacer la fenêtre.
 2. **Écran dot-matrix** :
    - ligne d'état : PLAY/PAUSE/LOAD, position dans la file, source LOC/YT, indicateurs RND, RPT ou RP1 ;
    - titre défilant en gros points sur une grille de points éteints ;
@@ -78,19 +78,17 @@ Le titre passe en police normale quand moins de 60 % de ses caractères existent
 
 ## Commandes de l'onglet SYSTÈME
 
-Dessinées dans `src/app/commandes.rs`, d'après Dot, le design system.
+Dessinées dans `src/app/commandes.rs`, d'après Oto Design, le design system.
 
 | Commande | Réglages | Gestes |
 |---|---|---|
-| Sélecteur rotatif | thème, langue | clic : choix suivant ; glisser ; flèches |
-| Molette | volume des clics, de 0 (coupés) à 100 % | glisser ; double-clic : 60 % ; flèches |
-| Curseur | couleur d'accent : le premier cran suit le thème | glisser ; clic sur une couleur ; flèches |
+| Curseur | thème, langue : un point par choix | glisser ; clic sur un point ; molette de la souris ; flèches |
+| Molette | volume des clics, de 0 (coupés) à 100 % | glisser ; molette de la souris ; double-clic : 60 % ; flèches |
 | Interrupteur | menu clic droit, fermeture dans la zone de notification, nouvelles versions | clic sur la ligne |
 
 - Les flèches agissent sur la commande choisie avec Tab. Sinon, elles gardent leur rôle dans la fenêtre.
-- La molette de la souris fait défiler l'onglet et ne tourne aucun réglage.
-- Il n'y a plus de couleur libre. Celle d'une ancienne version est gardée, et le curseur se pose sur la couleur la plus proche.
-- Les clics sont calculés (`src/son.rs`, les mêmes que dans DotReader) et joués par la sortie audio de la musique (`Player::clic`), sans dépendre du volume du lecteur ni bouger les visualiseurs. Le réglage est gardé (`volume_sons`).
+- La molette de la souris règle la commande survolée. Un geste appartient à ce qu'il y avait sous la souris quand il a commencé, jusqu'à une pause de 0,25 s : un défilement qui passe sur une commande ne la change pas (`suit_molette`).
+- Les clics sont calculés (`src/son.rs`, les mêmes que dans Oto Reader) et joués par la sortie audio de la musique (`Player::clic`), sans dépendre du volume du lecteur ni bouger les visualiseurs. Le réglage est gardé (`volume_sons`).
 - Pendant un essai (`DOTPLAYER_ESSAI`), les sons sont écrits dans la console au lieu d'être joués.
 
 ## Mini-lecteur
@@ -99,7 +97,7 @@ Petite fenêtre (340 × 200) **toujours au premier plan** : l'écran à points r
 
 ## Raccourcis globaux
 
-Actifs même quand DotPlayer est en arrière-plan (`RegisterHotKey`, module `src/hotkeys.rs`). Ils se règlent dans l'onglet SYSTÈME : clic sur la combinaison, puis appui sur la nouvelle (Ctrl ou Alt obligatoire, Échap annule). Une combinaison déjà prise par un autre programme est signalée.
+Actifs même quand Oto Player est en arrière-plan (`RegisterHotKey`, module `src/hotkeys.rs`). Ils se règlent dans l'onglet SYSTÈME : clic sur la combinaison, puis appui sur la nouvelle (Ctrl ou Alt obligatoire, Échap annule). Une combinaison déjà prise par un autre programme est signalée.
 
 | Défaut | Action |
 |---|---|
@@ -134,7 +132,7 @@ Au survol d'un morceau de la file, deux boutons apparaissent à gauche de la dur
 
 ## Langues
 
-Français, anglais, espagnol, allemand. Au premier lancement, DotPlayer prend la langue de Windows, ou l'anglais s'il ne la connaît pas. Le choix fait dans l'onglet SYSTÈME est gardé (`langue`).
+Français, anglais, espagnol, allemand. Au premier lancement, Oto Player prend la langue de Windows, ou l'anglais s'il ne la connaît pas. Le choix fait dans l'onglet SYSTÈME est gardé (`langue`).
 
 - Le texte français sert de clé : `tr("VIDER")`, ou `f!("{} PISTES", n)` quand il contient une valeur.
 - `src/textes.rs` donne les quatre versions de chaque texte. Un test échoue si un texte n'y est pas.

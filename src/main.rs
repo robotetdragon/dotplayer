@@ -101,6 +101,6 @@ fn main() -> eframe::Result<()> {
         persist_window: false,
         ..Default::default()
     };
-    let name = if dev { "DotPlayer-dev" } else { os::APP };
+    let name = if dev { "DotPlayer-dev" } else { os::DONNEES };
     eframe::run_native(name, options, Box::new(move |cc| Ok(Box::new(app::App::new(cc, req, listener)))))
 }

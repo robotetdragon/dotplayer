@@ -1,4 +1,4 @@
-//! Raccourcis clavier globaux (actifs même quand DotPlayer n'a pas le focus),
+//! Raccourcis clavier globaux (actifs même quand Oto Player n'a pas le focus),
 //! via RegisterHotKey. Les messages WM_HOTKEY arrivent dans la procédure de fenêtre
 //! sous-classée de taskbar.rs.
 

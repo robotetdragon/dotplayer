@@ -1,12 +1,12 @@
-# DotPlayer
+# Oto Player
 
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-orange.svg)](LICENSE) [![Télécharger](https://img.shields.io/github/v/release/robotetdragon/dotplayer?label=t%C3%A9l%C3%A9charger&color=ff4f00)](https://github.com/robotetdragon/dotplayer/releases/latest)
 
 Un lecteur de musique pour Windows qui ressemble à un appareil : écran à points, grosses touches et bobines de magnétophone. Il lit tes fichiers et YouTube, sans compte à créer. Écrit en Rust.
 
-<p align="center"><img src="docs/images/themes.png" alt="DotPlayer dans ses trois thèmes, CLAIR, SOMBRE et PHOSPHORE, avec le visualiseur à bobines" width="900"></p>
+<p align="center"><img src="docs/images/themes.png" alt="Oto Player dans ses trois thèmes, CLAIR, SOMBRE et PHOSPHORE, avec le visualiseur à bobines" width="900"></p>
 
-<p align="center"><a href="https://github.com/robotetdragon/dotplayer/releases/latest"><b>⬇ Télécharger DotPlayer</b></a><br><sub>Windows 10 et 11, 64 bits · installateur MSI d'environ 5 Mo</sub></p>
+<p align="center"><a href="https://github.com/robotetdragon/dotplayer/releases/latest"><b>⬇ Télécharger Oto Player</b></a><br><sub>Windows 10 et 11, 64 bits · installateur MSI d'environ 5 Mo</sub></p>
 
 > [!NOTE]
 > Les captures montrent la version en préparation. Ce qui la sépare de la dernière version publiée est dans le [CHANGELOG](CHANGELOG.md), sous « Non publié ».
@@ -21,12 +21,12 @@ Un lecteur de musique pour Windows qui ressemble à un appareil : écran à poin
 - File en cassettes : chaque dossier devient une cassette à ouvrir, lancer ou retirer. Les morceaux se déplacent à la souris.
 
 **Regarder**
-- Trois thèmes (CLAIR, SOMBRE, PHOSPHORE) et 7 couleurs d'accent.
+- Trois thèmes (CLAIR, SOMBRE, PHOSPHORE).
 - Quatre visualisations, dont deux bobines qui se vident et se remplissent au fil de la cassette.
 - Un mini-lecteur toujours au premier plan.
 
 **Dans Windows**
-- « Lire avec DotPlayer » au clic droit sur un dossier ou un fichier audio, y compris dans le menu principal de Windows 11.
+- « Lire avec Oto Player » au clic droit sur un dossier ou un fichier audio, y compris dans le menu principal de Windows 11.
 - Touches média, panneau média, boutons sous la miniature de la barre des tâches et icône dans la zone de notification.
 - Raccourcis globaux à choisir soi-même.
 - Mise à jour en un clic, avec vérification de la signature.
@@ -36,7 +36,7 @@ Un lecteur de musique pour Windows qui ressemble à un appareil : écran à poin
 
 1. Télécharge le fichier `.msi` de la [dernière version](https://github.com/robotetdragon/dotplayer/releases/latest) et ouvre-le.
 2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis **Exécuter quand même** : l'installateur est signé par un certificat propre au projet, que Windows ne connaît pas.
-3. Accepte la demande d'autorisation. DotPlayer s'installe dans `C:\Program Files\DotPlayer`.
+3. Accepte la demande d'autorisation. Oto Player s'installe dans `C:\Program Files\DotPlayer`.
 4. Pour YouTube, installe aussi yt-dlp :
 
    ```powershell
@@ -51,7 +51,7 @@ Un lecteur de musique pour Windows qui ressemble à un appareil : écran à poin
 - **Lancer un dossier** : clic droit dessus, ou glisse-le dans la fenêtre. Déposer remplace la file ; avec `Ctrl`, le dossier s'ajoute à la fin.
 - **Changer de visualisation** : clic sur l'écran noir. Double-clic pour passer au mini-lecteur.
 - **Régler l'appli** : onglet SYSTÈME (thème, langue, couleur, raccourcis, menu clic droit).
-- **Fermer** : ✕ range DotPlayer dans la zone de notification et la musique continue. Pour quitter vraiment, clic droit sur son icône, dans la zone de notification ou la barre des tâches, puis **Quitter**.
+- **Fermer** : ✕ range Oto Player dans la zone de notification et la musique continue. Pour quitter vraiment, clic droit sur son icône, dans la zone de notification ou la barre des tâches, puis **Quitter**.
 
 ## Raccourcis
 
@@ -93,4 +93,4 @@ Pour commencer : [l'index](docs/INDEX.md), [l'architecture](docs/architecture.md
 
 ## Licence
 
-DotPlayer est un logiciel libre sous [licence MIT](LICENSE). Son historique est dans le [CHANGELOG](CHANGELOG.md).
+Oto Player est un logiciel libre sous [licence MIT](LICENSE). Son historique est dans le [CHANGELOG](CHANGELOG.md).

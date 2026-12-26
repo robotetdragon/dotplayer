@@ -1,9 +1,9 @@
 //! Trois palettes : « CLAIR » (gris boîtier + orange), « SOMBRE » (noir, blanc, rouge)
-//! et « PHOSPHORE » (ardoise, écran vert phosphore). La couleur d'accent peut être remplacée.
+//! et « PHOSPHORE » (ardoise, écran vert phosphore).
 
 use egui::{Color32, FontData, FontDefinitions, FontFamily, FontId, TextStyle};
 
-/// Corps de texte communs à DotPlayer et DotReader (voir Dot, ../design-system/apercu-visuel.html).
+/// Corps de texte communs à Oto Player et Oto Reader (voir Oto Design, ../design-system/apercu-visuel.html).
 pub mod corps {
     /// Étiquettes en capitales, durées.
     pub const ETIQUETTE: f32 = 11.0;
@@ -47,10 +47,8 @@ pub struct Pal {
     pub dot_on: Color32,
     pub dot_off: Color32,
     pub dot_dim: Color32,
-    /// Pièces sombres (sélecteur), leur creux et le repère posé dessus.
-    pub noir: Color32,
+    /// Bord des interrupteurs et de la touche des curseurs dans les thèmes sombres.
     pub trou: Color32,
-    pub repere: Color32,
 }
 
 const fn hex(c: u32) -> Color32 {
@@ -74,9 +72,7 @@ pub const CLAIR: Pal = Pal {
     dot_on: hex(0xF0F0EA),
     dot_off: hex(0x232323),
     dot_dim: hex(0x6E6E6A),
-    noir: hex(0x242422),
     trou: hex(0x3A3A38),
-    repere: hex(0xFAFAF8),
 };
 
 pub const SOMBRE: Pal = Pal {
@@ -96,9 +92,7 @@ pub const SOMBRE: Pal = Pal {
     dot_on: hex(0xFFFFFF),
     dot_off: hex(0x161616),
     dot_dim: hex(0x5A5A5A),
-    noir: hex(0x2E2E2C),
     trou: hex(0x6A6A68),
-    repere: hex(0xF4F4F4),
 };
 
 pub const PHOSPHORE: Pal = Pal {
@@ -118,15 +112,11 @@ pub const PHOSPHORE: Pal = Pal {
     dot_on: hex(0x8CFFAE),
     dot_off: hex(0x0D1911),
     dot_dim: hex(0x2E6B44),
-    noir: hex(0x121815),
     trou: hex(0x66786C),
-    repere: hex(0xE2EEE5),
 };
 
 pub const THEMES: [(&str, &Pal); 3] = [("CLAIR", &CLAIR), ("SOMBRE", &SOMBRE), ("PHOSPHORE", &PHOSPHORE)];
 
-/// Accents proposés (en plus de celui du thème).
-pub const ACCENTS: [u32; 7] = [0xFF4F00, 0xD71921, 0xFFC700, 0x3DDC84, 0x2F6BFF, 0xFF4FA3, 0x8B5CF6];
 
 /// Rapport de contraste entre deux couleurs opaques, de 1 à 21 (WCAG).
 fn contraste(a: Color32, b: Color32) -> f32 {
@@ -155,14 +145,9 @@ fn lisible(c: Color32, fond: Color32, sombre: bool) -> Color32 {
     o
 }
 
-/// Palette du thème `idx`, avec l'accent remplacé si demandé.
-pub fn palette(idx: usize, accent: Option<[u8; 3]>) -> Pal {
+/// Palette du thème `idx`.
+pub fn palette(idx: usize) -> Pal {
     let mut p = *THEMES[idx.min(THEMES.len() - 1)].1;
-    if let Some([r, g, b]) = accent {
-        p.accent = Color32::from_rgb(r, g, b);
-        // blanc tant qu'il se lit, noir sur un accent clair
-        p.on_accent = if contraste(p.accent, Color32::WHITE) >= 4.0 { hex(0xFFFFFF) } else { hex(0x111111) };
-    }
     p.accent_texte = lisible(p.accent, p.body, p.dark);
     p
 }
@@ -246,18 +231,15 @@ pub fn apply(ctx: &egui::Context, p: &Pal) {
 mod tests {
     use super::*;
 
-    /// Tout texte doit se lire, dans chaque thème et avec chaque accent proposé.
+    /// Tout texte doit se lire, dans chaque thème.
     #[test]
     fn contrastes() {
-        for (nom, _) in THEMES.iter() {
-            let i = THEMES.iter().position(|t| t.0 == *nom).unwrap();
-            for a in std::iter::once(None).chain(ACCENTS.iter().map(|c| Some([(c >> 16) as u8, (c >> 8) as u8, *c as u8]))) {
-                let p = palette(i, a);
-                for (quoi, c, fond) in [("ink", p.ink, p.body), ("dim", p.dim, p.body), ("accent_texte", p.accent_texte, p.body)] {
-                    assert!(contraste(c, fond) >= 4.5, "{nom} {a:?} {quoi} : {}", contraste(c, fond));
-                }
-                assert!(contraste(p.on_accent, p.accent) >= 4.0, "{nom} {a:?} on_accent : {}", contraste(p.on_accent, p.accent));
+        for (i, (nom, _)) in THEMES.iter().enumerate() {
+            let p = palette(i);
+            for (quoi, c, fond) in [("ink", p.ink, p.body), ("dim", p.dim, p.body), ("accent_texte", p.accent_texte, p.body)] {
+                assert!(contraste(c, fond) >= 4.5, "{nom} {quoi} : {}", contraste(c, fond));
             }
+            assert!(contraste(p.on_accent, p.accent) >= 4.0, "{nom} on_accent : {}", contraste(p.on_accent, p.accent));
         }
     }
 }

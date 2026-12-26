@@ -1,4 +1,4 @@
-﻿# Installe DotPlayer dans %LOCALAPPDATA%\Programs\DotPlayer (NTFS : Windows refuse
+﻿# Installe Oto Player dans %LOCALAPPDATA%\Programs\DotPlayer (NTFS : Windows refuse
 # d'enregistrer un paquet sur un disque exFAT comme D:), installe les menus clic
 # droit (classique + Windows 11) et relance le lecteur.
 $ErrorActionPreference = 'Stop'

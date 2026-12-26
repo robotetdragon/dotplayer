@@ -1,13 +1,13 @@
 ---
-title: Documentation DotPlayer
+title: Documentation Oto Player
 date: 2026-12-18
-tags: [dotplayer, index]
+tags: [oto-player, index]
 icon: LiBookOpen
 ---
 
-# Documentation DotPlayer
+# Documentation Oto Player
 
-DotPlayer est un lecteur de musique Windows en Rust : fichiers locaux et streaming YouTube, interface « appareil » à écran dot-matrix, intégration poussée à Windows (clic droit, touches média, barre des tâches, zone de notification).
+Oto Player est un lecteur de musique Windows en Rust : fichiers locaux et streaming YouTube, interface « appareil » à écran dot-matrix, intégration poussée à Windows (clic droit, touches média, barre des tâches, zone de notification).
 
 ## Comprendre
 
@@ -30,7 +30,7 @@ DotPlayer est un lecteur de musique Windows en Rust : fichiers locaux et streami
 - [Tableau de bord](tableau-de-bord.md) : vues Dataview, avec toutes les notes et le fichier de code expliqué par chacune. Dans Obsidian seulement.
 - [Maquette des cassettes](maquettes/maquette-cassettes.html) : la file en cassettes et le visualiseur à bobines, validés avant d'être codés.
 - [Maquette des étiquettes](maquettes/maquette-etiquettes.html) : les variantes essayées pour la cassette ouverte.
-- Dot, le design system : couleurs, textes, formes, composants, symboles et éléments graphiques, communs à DotPlayer et DotReader. Il est hors du coffre, dans le dossier voisin `../design-system` : [où le trouver et comment le regénérer](coffre-obsidian.md#le-design-system).
+- Oto Design, le design system : couleurs, textes, formes, composants, symboles et éléments graphiques, communs à Oto Player et Oto Reader. Il est hors du coffre, dans le dossier voisin `../design-system` : [où le trouver et comment le regénérer](coffre-obsidian.md#le-design-system).
 - [Le coffre Obsidian](coffre-obsidian.md) : extensions installées, propriétés des notes (`icon`, `sources`) et comment tenir le tout à jour.
 
 Up: [README du projet](../README.md)

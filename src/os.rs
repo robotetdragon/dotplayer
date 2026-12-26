@@ -11,7 +11,11 @@ use std::time::Duration;
 use winreg::enums::*;
 use winreg::RegKey;
 
-pub const APP: &str = "DotPlayer";
+// Le nom affiché. Les autres « DotPlayer » (clés du registre, paquet, certificat, fichier publié) restent :
+/// les versions installées avant le changement de nom les cherchent.
+pub const APP: &str = "Oto Player";
+/// Nom du dossier de %APPDATA% où eframe garde la file et les réglages.
+pub const DONNEES: &str = "DotPlayer";
 const PORT: u16 = 47_811;
 /// L'instance de test (--dev) écoute à part, pour qu'on puisse lui demander de quitter.
 const PORT_DEV: u16 = PORT + 1;
@@ -165,7 +169,7 @@ pub fn register() -> io::Result<(String, bool)> {
         // « Ajouter à la file » a été retiré du menu : on efface celui des versions précédentes
         let _ = hk.delete_subkey_all(format!(r"{}\DotPlayer.Enqueue", base));
         let (k, _) = hk.create_subkey(format!(r"{}\DotPlayer.Play", base))?;
-        k.set_value("", &langue::tr_en(l, "Lire avec DotPlayer"))?;
+        k.set_value("", &langue::tr_en(l, "Lire avec Oto Player"))?;
         k.set_value("Icon", &icon)?;
         k.set_value("MultiSelectModel", &"Player")?;
         let (c, _) = k.create_subkey("command")?;
@@ -240,7 +244,7 @@ fn powershell(cmd: &str) -> Result<String, String> {
 }
 
 /// Un paquet par action : Windows 11 regroupe en sous-menu les commandes d'un même paquet.
-/// Il ne reste que « Lire avec DotPlayer », qui apparaît donc directement dans le menu.
+/// Il ne reste que « Lire avec Oto Player », qui apparaît donc directement dans le menu.
 const PACKAGES: &[(&str, &str, &str, &[&str])] = &[("DotPlayer.ShellExt", "pkg-play", CLSID_PLAY, &["Directory", "Directory\\Background", "*"])];
 
 /// Retire aussi le paquet « Ajouter à la file » des versions précédentes.
@@ -305,8 +309,8 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   IgnorableNamespaces="uap uap10 desktop4 desktop5 com rescap">
   <Identity Name="{NAME}" Publisher="CN=DotPlayer" Version="{VERSION}" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>DotPlayer</DisplayName>
-    <PublisherDisplayName>DotPlayer</PublisherDisplayName>
+    <DisplayName>Oto Player</DisplayName>
+    <PublisherDisplayName>Oto Player</PublisherDisplayName>
     <Logo>logo.png</Logo>
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
   </Properties>
@@ -322,7 +326,7 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </Capabilities>
   <Applications>
     <Application Id="DotPlayer" Executable="dotplayer.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements AppListEntry="none" DisplayName="DotPlayer" Description="Lecteur de musique"
+      <uap:VisualElements AppListEntry="none" DisplayName="Oto Player" Description="Lecteur de musique"
         BackgroundColor="transparent" Square150x150Logo="logo.png" Square44x44Logo="logo.png" />
       <Extensions>
         <desktop4:Extension Category="windows.fileExplorerContextMenus">
@@ -331,7 +335,7 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
         </desktop4:Extension>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:SurrogateServer DisplayName="DotPlayer">
+            <com:SurrogateServer DisplayName="Oto Player">
               <com:Class Id="{CLSID}" Path="dotplayer_shell.dll" ThreadingModel="STA" />
             </com:SurrogateServer>
           </com:ComServer>
