@@ -2,7 +2,7 @@
 
 Toutes les évolutions notables d'Oto Player, appelé DotPlayer jusqu'à la 0.5.0. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [0.6.0] - 2026-12-26
 
 ### Modifié
 - DotPlayer s'appelle maintenant Oto Player. La file, les réglages et la mise à jour en un clic ne changent pas.
